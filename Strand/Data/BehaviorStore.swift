@@ -43,6 +43,18 @@ final class BehaviorStore: ObservableObject {
     /// Weekdays the alarm fires on (Calendar weekday numbers: 1 = Sun … 7 = Sat). An empty set means
     /// "every day" — the backward-compatible default for anyone upgrading from before per-day scheduling.
     @Published var smartAlarmWeekdays: Set<Int> { didSet { d.set(Array(smartAlarmWeekdays).sorted(), forKey: K.alarmWeekdays) } }
+    /// Optional per-weekday wake-time overrides, keyed by Calendar weekday number (1 = Sun ... 7 = Sat).
+    /// Missing days fall back to `smartAlarmMinutes`, preserving the pre-#548 single-time behaviour.
+    @Published var smartAlarmDayOverrides: [Int: Int] {
+        didSet {
+            let payload = Self.persistedSmartAlarmDayOverrides(smartAlarmDayOverrides)
+            if payload.isEmpty {
+                d.removeObject(forKey: K.alarmDayOverrides)
+            } else {
+                d.set(payload, forKey: K.alarmDayOverrides)
+            }
+        }
+    }
 
     // MARK: Illness early-warning
     @Published var illnessWatch: Bool { didSet { d.set(illnessWatch, forKey: K.illness) } }
@@ -68,6 +80,7 @@ final class BehaviorStore: ObservableObject {
         static let alarmOn = "behavior.smartAlarmEnabled"
         static let alarmTime = "behavior.smartAlarmMinutes"
         static let alarmWeekdays = "behavior.smartAlarmWeekdays"
+        static let alarmDayOverrides = "behavior.smartAlarmDayOverrides"
         // "behavior.smartAlarmWindow" retired: it was stored but never read (no wake-window
         // watcher ever shipped). The defaults key is left orphaned on purpose — harmless, and
         // preserved should a real light-sleep watcher ever land.
@@ -92,8 +105,35 @@ final class BehaviorStore: ObservableObject {
         // Stored as a plain [Int]; only valid weekday numbers (1…7) are kept so a corrupted defaults
         // entry can never schedule against a bogus day. Empty (or all 7) = every day.
         smartAlarmWeekdays = Set((d.array(forKey: K.alarmWeekdays) as? [Int] ?? []).filter { (1...7).contains($0) })
+        smartAlarmDayOverrides = Self.cleanSmartAlarmDayOverrides(d.dictionary(forKey: K.alarmDayOverrides) ?? [:])
         illnessWatch = d.object(forKey: K.illness) as? Bool ?? false
         batteryAlerts = d.object(forKey: K.batteryAlerts) as? Bool ?? true
+    }
+
+    nonisolated private static func cleanSmartAlarmDayOverrides(_ raw: [String: Any]) -> [Int: Int] {
+        var cleaned: [Int: Int] = [:]
+        for (key, value) in raw {
+            guard let dow = Int(key), (1...7).contains(dow) else { continue }
+            let minutes: Int?
+            if let intValue = value as? Int {
+                minutes = intValue
+            } else if let numberValue = value as? NSNumber {
+                minutes = numberValue.intValue
+            } else {
+                minutes = nil
+            }
+            guard let minutes, (0..<(24 * 60)).contains(minutes) else { continue }
+            cleaned[dow] = minutes
+        }
+        return cleaned
+    }
+
+    nonisolated private static func persistedSmartAlarmDayOverrides(_ overrides: [Int: Int]) -> [String: Int] {
+        var payload: [String: Int] = [:]
+        for (dow, minutes) in overrides where (1...7).contains(dow) && (0..<(24 * 60)).contains(minutes) {
+            payload[String(dow)] = minutes
+        }
+        return payload
     }
 
     // MARK: Charge baseline recalibration

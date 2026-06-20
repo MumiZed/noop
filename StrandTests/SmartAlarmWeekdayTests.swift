@@ -83,6 +83,52 @@ final class SmartAlarmWeekdayTests: XCTestCase {
         XCTAssertGreaterThan(next!, wed(7, 0))
     }
 
+    func testDayOverride_todayBeforeOverrideTime_firesTodayAtOverrideTime() {
+        let next = AppModel.nextSmartAlarmDate(minutes: 7 * 60,
+                                               weekdays: [4],
+                                               dayOverrides: [4: 9 * 60 + 30],
+                                               from: wed(6, 0),
+                                               calendar: cal)
+        XCTAssertEqual(next, wed(9, 30))
+    }
+
+    func testDayOverride_todayAfterOverrideTime_rollsToNextEnabledDay() {
+        let next = AppModel.nextSmartAlarmDate(minutes: 7 * 60,
+                                               weekdays: [4],
+                                               dayOverrides: [4: 6 * 60 + 30],
+                                               from: wed(7, 0),
+                                               calendar: cal)
+        XCTAssertEqual(next, cal.date(byAdding: .day, value: 7, to: wed(6, 30)))
+    }
+
+    func testDayOverride_emptyWeekdaysMeansEveryDayAndUsesOverrideForThatDay() {
+        let next = AppModel.nextSmartAlarmDate(minutes: 7 * 60,
+                                               weekdays: [],
+                                               dayOverrides: [4: 8 * 60 + 45],
+                                               from: wed(6, 0),
+                                               calendar: cal)
+        XCTAssertEqual(next, wed(8, 45))
+    }
+
+    func testDayOverride_inactiveDayIsIgnored() {
+        let next = AppModel.nextSmartAlarmDate(minutes: 7 * 60,
+                                               weekdays: [5],
+                                               dayOverrides: [4: 6 * 60 + 30],
+                                               from: wed(6, 0),
+                                               calendar: cal)
+        XCTAssertEqual(weekday(of: next!), 5, "Thursday")
+        XCTAssertEqual(next, cal.date(byAdding: .day, value: 1, to: wed(7, 0)))
+    }
+
+    func testDayOverride_invalidMinutesAreIgnored() {
+        let next = AppModel.nextSmartAlarmDate(minutes: 7 * 60,
+                                               weekdays: [4],
+                                               dayOverrides: [4: 24 * 60, 99: 9 * 60],
+                                               from: wed(6, 0),
+                                               calendar: cal)
+        XCTAssertEqual(next, wed(7, 0))
+    }
+
     // MARK: Picker selection rules
 
     func testWeekdayIsSelected_emptyMeansEveryDay() {

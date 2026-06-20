@@ -178,6 +178,8 @@ struct AutomationsView: View {
                     .frame(minHeight: 42).padding(.vertical, 4)
                     rowDivider
                     alarmWeekdayPicker
+                    rowDivider
+                    alarmDayTimesEditor
                 }
                 if behavior.smartAlarmEnabled {
                     Text("Armed on the strap itself, so it can buzz at your wake time even if your phone is asleep or NOOP is closed. We send the same alarm command the official app sends, but a strap-driven wake-up hasn't been confirmed on our side yet, so please keep a backup alarm for now.")
@@ -190,6 +192,7 @@ struct AutomationsView: View {
             .onChangeCompat(of: behavior.smartAlarmEnabled) { _ in model.applySmartAlarm() }
             .onChangeCompat(of: behavior.smartAlarmMinutes) { _ in model.applySmartAlarm() }
             .onChangeCompat(of: behavior.smartAlarmWeekdays) { _ in model.applySmartAlarm() }
+            .onChangeCompat(of: behavior.smartAlarmDayOverrides) { _ in model.applySmartAlarm() }
         }
     }
 
@@ -220,6 +223,76 @@ struct AutomationsView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 6)
+    }
+
+    private var alarmDayTimesEditor: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Day times").strandOverline()
+                Spacer()
+                Text("Default \(Self.timeString(fromMinutes: behavior.smartAlarmMinutes))")
+                    .font(StrandFont.caption)
+                    .foregroundStyle(StrandPalette.textTertiary)
+            }
+            ForEach(activeAlarmWeekdays, id: \.self) { dow in
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(Self.weekdayName(dow))
+                            .font(StrandFont.body)
+                            .foregroundStyle(StrandPalette.textPrimary)
+                        Text(behavior.smartAlarmDayOverrides[dow] == nil ? "Default" : "Custom")
+                            .font(StrandFont.caption)
+                            .foregroundStyle(StrandPalette.textTertiary)
+                    }
+                    Spacer()
+                    DatePicker("", selection: alarmDayTimeBinding(for: dow), displayedComponents: .hourAndMinute)
+                        .labelsHidden()
+                        .datePickerStyle(.compact)
+                    Button {
+                        clearAlarmDayOverride(dow)
+                    } label: {
+                        Image(systemName: "arrow.uturn.backward.circle.fill")
+                            .foregroundStyle(StrandPalette.textTertiary)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Use default wake time")
+                    .accessibilityLabel("Use default wake time for \(Self.weekdayName(dow))")
+                    .opacity(behavior.smartAlarmDayOverrides[dow] == nil ? 0 : 1)
+                    .disabled(behavior.smartAlarmDayOverrides[dow] == nil)
+                }
+                .frame(minHeight: 38)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 6)
+    }
+
+    private var activeAlarmWeekdays: [Int] {
+        Self.weekdayOrder.filter { Self.weekdayIsSelected($0, in: behavior.smartAlarmWeekdays) }
+    }
+
+    private func alarmDayTimeBinding(for dow: Int) -> Binding<Date> {
+        Binding(
+            get: {
+                Self.date(fromMinutes: behavior.smartAlarmDayOverrides[dow] ?? behavior.smartAlarmMinutes)
+            },
+            set: { date in
+                var overrides = behavior.smartAlarmDayOverrides
+                let minutes = Self.minutes(from: date)
+                if minutes == behavior.smartAlarmMinutes {
+                    overrides.removeValue(forKey: dow)
+                } else {
+                    overrides[dow] = minutes
+                }
+                behavior.smartAlarmDayOverrides = overrides
+            }
+        )
+    }
+
+    private func clearAlarmDayOverride(_ dow: Int) {
+        var overrides = behavior.smartAlarmDayOverrides
+        overrides.removeValue(forKey: dow)
+        behavior.smartAlarmDayOverrides = overrides
     }
 
     /// A day reads as "on" when the set is empty (= every day) or explicitly contains it. Pure for tests.
@@ -484,6 +557,13 @@ struct AutomationsView: View {
     private static func minutes(from d: Date) -> Int {
         let c = Calendar.current.dateComponents([.hour, .minute], from: d)
         return (c.hour ?? 0) * 60 + (c.minute ?? 0)
+    }
+    private static func timeString(fromMinutes m: Int) -> String {
+        let hour = max(0, min(23, m / 60))
+        let minute = max(0, min(59, m % 60))
+        let hourText = hour < 10 ? "0\(hour)" : "\(hour)"
+        let minuteText = minute < 10 ? "0\(minute)" : "\(minute)"
+        return "\(hourText):\(minuteText)"
     }
 
     private func shortcutField(_ placeholder: String, text: Binding<String>) -> some View {

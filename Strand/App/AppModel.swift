@@ -658,7 +658,8 @@ final class AppModel: ObservableObject {
     func applySmartAlarm() {
         guard behavior.smartAlarmEnabled else { ble.disableStrapAlarm(); return }
         guard let next = Self.nextSmartAlarmDate(minutes: behavior.smartAlarmMinutes,
-                                                 weekdays: behavior.smartAlarmWeekdays) else {
+                                                 weekdays: behavior.smartAlarmWeekdays,
+                                                 dayOverrides: behavior.smartAlarmDayOverrides) else {
             // No enabled weekday in the next week (only possible from a corrupted set) — disarm rather
             // than arm a misleading time the user never asked for.
             ble.disableStrapAlarm(); return
@@ -675,23 +676,29 @@ final class AppModel: ObservableObject {
     /// so it can be unit-tested against a fixed clock.
     nonisolated static func nextSmartAlarmDate(minutes: Int,
                                                weekdays: Set<Int>,
+                                               dayOverrides: [Int: Int] = [:],
                                                from now: Date = Date(),
                                                calendar cal: Calendar = .current) -> Date? {
         let valid = weekdays.filter { (1...7).contains($0) }
+        let validOverrides = dayOverrides.filter { (dow, minutes) in
+            (1...7).contains(dow) && (0..<(24 * 60)).contains(minutes)
+        }
         // An empty input means "every day" (backward compatible). A non-empty selection that filters to
         // nothing (only out-of-range numbers) has no valid day to fire on, so it's nil, not a daily alarm.
         if !weekdays.isEmpty && valid.isEmpty { return nil }
-        let hour = minutes / 60
-        let minute = minutes % 60
         // Scan today (offset 0) through +7 days so a once-a-week alarm picked for "today, already
         // passed" still resolves to the same weekday next week.
         for offset in 0...7 {
-            guard let day = cal.date(byAdding: .day, value: offset, to: now),
-                  let fire = cal.date(bySettingHour: hour, minute: minute, second: 0, of: day)
-            else { continue }
-            if fire <= now { continue }
-            if weekdays.isEmpty { return fire }
-            if valid.contains(cal.component(.weekday, from: fire)) { return fire }
+            guard let day = cal.date(byAdding: .day, value: offset, to: now) else { continue }
+            let dow = cal.component(.weekday, from: day)
+            guard weekdays.isEmpty || valid.contains(dow) else { continue }
+            let targetMinutes = validOverrides[dow] ?? minutes
+            guard (0..<(24 * 60)).contains(targetMinutes) else { continue }
+            let hour = targetMinutes / 60
+            let minute = targetMinutes % 60
+            guard let fire = cal.date(bySettingHour: hour, minute: minute, second: 0, of: day),
+                  fire > now else { continue }
+            return fire
         }
         return nil
     }
