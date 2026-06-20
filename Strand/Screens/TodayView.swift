@@ -987,16 +987,19 @@ struct TodayView: View {
     @ViewBuilder
     private func scoreHeroRow(d: DailyMetric?, score: Double?) -> some View {
         GeometryReader { geo in
-            // Centre (hero) ring sized off width; the flanking rings are ~66% of it. Grouped tightly and
-            // centred so the trio reads as one cluster, bottom-aligned so all three share a baseline and
-            // the larger Charge ring rises above its neighbours. The rings float on the page (no boxed
-            // card) like WHOOP.
-            let center = min(150, max(110, (geo.size.width - 12) / 2.3))
-            let side = (center * 0.66).rounded()
-            HStack(alignment: .bottom, spacing: 18) {
+            // Centre (hero) ring sized from the actual row width; side rings stay ~66% of it.
+            // The fit formula keeps side + centre + side + spacing inside the row on every iPhone.
+            let available = max(0, geo.size.width)
+            let spacing = min(14, max(8, available * 0.035))
+            let center = min(146, max(0, (available - (spacing * 2)) / 2.32)).rounded(.down)
+            let side = (center * 0.66).rounded(.down)
+            HStack(alignment: .bottom, spacing: spacing) {
                 heroRingColumn(section: .rest, domain: .rest) { restRing(diameter: side) }
+                    .frame(width: side)
                 heroRingColumn(section: .charge, domain: .charge) { chargeRing(score: score, d: d, diameter: center) }
+                    .frame(width: center)
                 heroRingColumn(section: .effort, domain: .effort) { effortRing(d: d, diameter: side) }
+                    .frame(width: side)
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .center)
         }
@@ -1038,7 +1041,7 @@ struct TodayView: View {
             GlowRing(fraction: s / 100, value: s, format: { "\(Int($0.rounded()))" },
                      color: StrandPalette.chargeColor, diameter: diameter, lineWidth: diameter * 0.085)
         } else {
-            emptyHeroRing(diameter: diameter) { ringEmptyOverlay(d: d) }
+            emptyHeroRing(diameter: diameter) { ringEmptyOverlay(d: d, diameter: diameter) }
         }
     }
 
@@ -1051,7 +1054,7 @@ struct TodayView: View {
                      format: { effortScale == .whoop ? String(format: "%.1f", $0) : "\(Int($0.rounded()))" },
                      color: StrandPalette.effortColor, diameter: diameter, lineWidth: diameter * 0.085)
         } else {
-            emptyHeroRing(diameter: diameter) { ringNoData() }
+            emptyHeroRing(diameter: diameter) { ringNoData(diameter: diameter) }
         }
     }
 
@@ -1062,7 +1065,7 @@ struct TodayView: View {
             GlowRing(fraction: s / 100, value: s, format: { "\(Int($0.rounded()))" },
                      color: StrandPalette.restColor, diameter: diameter, lineWidth: diameter * 0.085)
         } else {
-            emptyHeroRing(diameter: diameter) { ringNoData() }
+            emptyHeroRing(diameter: diameter) { ringNoData(diameter: diameter) }
         }
     }
 
@@ -1122,20 +1125,38 @@ struct TodayView: View {
 
     /// Honest overlay shown over the Charge ring when recovery is nil: calibrating count or No data.
     @ViewBuilder
-    private func ringEmptyOverlay(d: DailyMetric?) -> some View {
+    private func ringEmptyOverlay(d: DailyMetric?, diameter: CGFloat) -> some View {
         VStack(spacing: 3) {
             if let n = recoveryCalibration {
-                Text("Calibrating").font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
-                Text("\(n) of \(Baselines.minNightsSeed)").font(StrandFont.footnote).foregroundStyle(StrandPalette.textSecondary)
+                Text("Calibrating")
+                    .font(StrandFont.headline)
+                    .foregroundStyle(StrandPalette.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.58)
+                    .allowsTightening(true)
+                    .frame(width: max(48, diameter * 0.72))
+                Text("\(n) of \(Baselines.minNightsSeed)")
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .allowsTightening(true)
+                    .frame(width: max(44, diameter * 0.62))
             } else {
-                ringNoData()
+                ringNoData(diameter: diameter)
             }
         }
     }
 
     @ViewBuilder
-    private func ringNoData() -> some View {
-        Text("No data").font(StrandFont.headline).foregroundStyle(StrandPalette.textSecondary)
+    private func ringNoData(diameter: CGFloat) -> some View {
+        Text("No data")
+            .font(StrandFont.headline)
+            .foregroundStyle(StrandPalette.textSecondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.65)
+            .allowsTightening(true)
+            .frame(width: max(44, diameter * 0.70))
     }
 
     // MARK: HEART RATE — today's continuous HR, off the strap's own ~1Hz history.
@@ -1308,7 +1329,8 @@ struct TodayView: View {
                                           : (buildingHint(.effort) ?? "of \(UnitFormatter.effortScaleMax(effortScale))"),
                 accent: d?.strain.map { StrandPalette.effortTint(fraction: $0 / StrainScorer.maxStrain) } ?? StrandPalette.textPrimary,
                 sparkline: sparks["strain"],
-                sparkColor: StrandPalette.strain066
+                sparkColor: StrandPalette.strain066,
+                topTrailingInset: 28
             )
             .overlay(alignment: .topTrailing) { scoreInfoButton(.effort) }
         case .rest:
@@ -1320,7 +1342,8 @@ struct TodayView: View {
                 caption: restScore != nil ? restCaption(d) : (buildingHint(.rest) ?? restCaption(d)),
                 accent: restScore.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.textPrimary,
                 sparkline: sparks["sleep_total_min"],
-                sparkColor: StrandPalette.metricPurple
+                sparkColor: StrandPalette.metricPurple,
+                topTrailingInset: 28
             )
             .overlay(alignment: .topTrailing) { scoreInfoButton(.rest) }
         case .hrv:

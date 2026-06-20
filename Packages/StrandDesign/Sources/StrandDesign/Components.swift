@@ -111,13 +111,16 @@ public struct StatTile: View {
     var deltaColor: Color = StrandPalette.textTertiary
     var sparkline: [Double]? = nil
     var sparkColor: Color = StrandPalette.accent
+    var topTrailingInset: CGFloat = 0
 
     public init(label: LocalizedStringKey, value: String, caption: String? = nil,
                 accent: Color = StrandPalette.textPrimary, delta: String? = nil,
                 deltaColor: Color = StrandPalette.textTertiary,
-                sparkline: [Double]? = nil, sparkColor: Color = StrandPalette.accent) {
+                sparkline: [Double]? = nil, sparkColor: Color = StrandPalette.accent,
+                topTrailingInset: CGFloat = 0) {
         self.label = label; self.value = value; self.caption = caption; self.accent = accent
         self.delta = delta; self.deltaColor = deltaColor; self.sparkline = sparkline; self.sparkColor = sparkColor
+        self.topTrailingInset = topTrailingInset
     }
 
     public var body: some View {
@@ -125,7 +128,15 @@ public struct StatTile: View {
         // part of its colour world while staying legible on the deep blue-black.
         NoopCard(padding: 14, tint: accent) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(label).strandOverline()
+                HStack(alignment: .firstTextBaseline, spacing: 0) {
+                    Text(label)
+                        .strandOverline()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .allowsTightening(true)
+                    Spacer(minLength: topTrailingInset)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 Spacer(minLength: 4)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(value).font(StrandFont.number(26)).foregroundStyle(accent).lineLimit(1).minimumScaleFactor(0.6)
