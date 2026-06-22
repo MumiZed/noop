@@ -39,6 +39,7 @@ struct IOSDiagnostics {
             backgroundRefresh: backgroundRefresh,
             isLowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled,
             isSideloaded: Self.isSideloadedBuild(),
+            hasHealthKitEntitlement: Self.hasEntitlement("com.apple.developer.healthkit"),
             sideloadExpiry: Self.provisioningExpiryDate()
         )
         #else
@@ -62,6 +63,8 @@ struct IOSDiagnostics {
     /// Whether this looks like a sideloaded / dev build (embedded.mobileprovision present, no App Store
     /// receipt). nil on macOS.
     var isSideloaded: Bool? = nil
+    /// Whether the embedded provisioning profile carries HealthKit. nil when unavailable/unparseable.
+    var hasHealthKitEntitlement: Bool? = nil
     /// The provisioning profile's expiry date, if a profile is embedded and parseable. nil otherwise.
     var sideloadExpiry: Date? = nil
 
@@ -89,7 +92,12 @@ struct IOSDiagnostics {
         }
         if let bg = backgroundRefresh { lines.append("Background refresh: \(bg)") }
         if let lpm = isLowPowerMode { lines.append("Low Power Mode: \(lpm ? "ON (throttles background BLE)" : "off")") }
-        if let side = isSideloaded { lines.append("Sideloaded build: \(side ? "yes" : "no (App Store / TestFlight)")") }
+        if let side = isSideloaded {
+            lines.append("Install channel: \(side ? "developer/sideloaded (Xcode, AltStore, SideStore)" : "App Store / TestFlight")")
+        }
+        if let health = hasHealthKitEntitlement {
+            lines.append("HealthKit entitlement: \(health ? "present" : "missing (direct Apple Health sync unavailable)")")
+        }
         if let days = expiryDaysRemaining() {
             if days < 0 {
                 lines.append("Sideload expiry: EXPIRED \(-days) day\(abs(days) == 1 ? "" : "s") ago — re-sign to relaunch")
@@ -141,13 +149,13 @@ struct IOSDiagnostics {
         return hasProfile && !receiptExists
     }
 
-    /// Pull the `ExpirationDate` out of the embedded provisioning profile.
+    /// Pull the wrapped XML plist out of the embedded provisioning profile.
     ///
     /// The `.mobileprovision` file is a CMS / PKCS#7 (DER) blob that *wraps* an XML plist. Rather than
     /// pull in Security/CMS decoding, we slice the embedded plist out of the raw bytes — from the first
     /// `<?xml` to the closing `</plist>` — and parse that with `PropertyListSerialization`. Returns nil
     /// gracefully if the profile is absent, the markers are missing, or parsing fails.
-    private static func provisioningExpiryDate() -> Date? {
+    private static func provisioningPlist() -> [String: Any]? {
         guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
               let data = try? Data(contentsOf: url) else { return nil }
 
@@ -155,11 +163,17 @@ struct IOSDiagnostics {
               let xmlEnd = data.range(of: Data("</plist>".utf8)) else { return nil }
         let plistData = data.subdata(in: xmlStart.lowerBound..<xmlEnd.upperBound)
 
-        guard let plist = try? PropertyListSerialization.propertyList(
-                from: plistData, options: [], format: nil) as? [String: Any]
-        else { return nil }
+        return try? PropertyListSerialization.propertyList(
+            from: plistData, options: [], format: nil) as? [String: Any]
+    }
 
-        return plist["ExpirationDate"] as? Date
+    private static func provisioningExpiryDate() -> Date? {
+        provisioningPlist()?["ExpirationDate"] as? Date
+    }
+
+    private static func hasEntitlement(_ key: String) -> Bool? {
+        guard let entitlements = provisioningPlist()?["Entitlements"] as? [String: Any] else { return nil }
+        return entitlements[key] != nil
     }
 
     #endif

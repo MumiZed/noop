@@ -1733,7 +1733,7 @@ struct SettingsView: View {
                     Text("Diagnostics")
                         .font(StrandFont.body)
                         .foregroundStyle(StrandPalette.textPrimary)
-                    Text("Device, iOS build, Data Protection and sideload status — for bug reports.")
+                    Text("Device, iOS build, Data Protection and install channel — for bug reports.")
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1766,7 +1766,7 @@ struct SettingsView: View {
                     .foregroundStyle(StrandPalette.textPrimary)
             }
 
-            iphoneExpectationLine("This is a sideloaded build — installed outside the App Store. It needs re-signing periodically: roughly every 7 days on a free Apple ID, about a year on a paid developer account.")
+            iphoneExpectationLine("Builds installed from Xcode, AltStore or SideStore are signed outside the App Store. That affects re-signing and some Apple entitlements, but it does not stop NOOP from tracking strap data while the app is running.")
             iphoneExpectationLine("After your iPhone reboots, unlock it once. Until you do, iOS keeps NOOP's files locked (Data Protection), so new history can't be written or synced.")
             iphoneExpectationLine("Background Bluetooth has OS limits — iOS may pause NOOP when it's not in the foreground, so keep it open while syncing a fresh strap.")
             iphoneExpectationLine("On a beta version of iOS, things can break that work on the release build.")
