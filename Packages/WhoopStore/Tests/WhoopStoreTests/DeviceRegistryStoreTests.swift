@@ -86,4 +86,54 @@ final class DeviceRegistryStoreTests: XCTestCase {
         XCTAssertEqual(try store.dayOwner("2026-06-15")?.deviceId, "polar-1")
         XCTAssertEqual(try store.dayOwner("2026-06-15")?.locked, false)
     }
+
+    func testDeleteAllDataRemovesOnlySelectedImportSource() throws {
+        let dbq = try makeDB()
+        let store = DeviceRegistryStore(dbQueue: dbq)
+        try dbq.write { db in
+            try db.execute(sql: "INSERT INTO dailyMetric (deviceId, day, steps) VALUES (?, ?, ?)",
+                           arguments: ["apple-health", "2026-06-20", 9000])
+            try db.execute(sql: "INSERT INTO dailyMetric (deviceId, day, steps) VALUES (?, ?, ?)",
+                           arguments: ["my-whoop", "2026-06-20", 1200])
+            try db.execute(sql: "INSERT INTO appleDaily (deviceId, day, steps) VALUES (?, ?, ?)",
+                           arguments: ["apple-health", "2026-06-20", 9000])
+            try db.execute(sql: "INSERT INTO appleDaily (deviceId, day, steps) VALUES (?, ?, ?)",
+                           arguments: ["my-whoop", "2026-06-20", 1200])
+            try db.execute(sql: "INSERT INTO metricSeries (deviceId, day, key, value) VALUES (?, ?, ?, ?)",
+                           arguments: ["apple-health", "2026-06-20", "steps", 9000.0])
+            try db.execute(sql: "INSERT INTO metricSeries (deviceId, day, key, value) VALUES (?, ?, ?, ?)",
+                           arguments: ["my-whoop", "2026-06-20", "steps", 1200.0])
+            try db.execute(sql: """
+                INSERT INTO workout (deviceId, startTs, endTs, sport, source, durationS)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """, arguments: ["apple-health", 1_782_000_000, 1_782_003_600, "Walking", "apple-health", 3600.0])
+            try db.execute(sql: """
+                INSERT INTO workout (deviceId, startTs, endTs, sport, source, durationS)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """, arguments: ["my-whoop", 1_782_010_000, 1_782_013_600, "Running", "whoop", 3600.0])
+            try db.execute(sql: "INSERT INTO dayOwnership (day, deviceId, locked) VALUES (?, ?, ?)",
+                           arguments: ["2026-06-20", "apple-health", 1])
+            try db.execute(sql: "INSERT INTO dayOwnership (day, deviceId, locked) VALUES (?, ?, ?)",
+                           arguments: ["2026-06-21", "my-whoop", 1])
+        }
+
+        try store.deleteAllData(deviceId: "apple-health")
+
+        try dbq.read { db in
+            XCTAssertEqual(try count(db, "dailyMetric", deviceId: "apple-health"), 0)
+            XCTAssertEqual(try count(db, "appleDaily", deviceId: "apple-health"), 0)
+            XCTAssertEqual(try count(db, "metricSeries", deviceId: "apple-health"), 0)
+            XCTAssertEqual(try count(db, "workout", deviceId: "apple-health"), 0)
+            XCTAssertEqual(try count(db, "dayOwnership", deviceId: "apple-health"), 0)
+            XCTAssertEqual(try count(db, "dailyMetric", deviceId: "my-whoop"), 1)
+            XCTAssertEqual(try count(db, "appleDaily", deviceId: "my-whoop"), 1)
+            XCTAssertEqual(try count(db, "metricSeries", deviceId: "my-whoop"), 1)
+            XCTAssertEqual(try count(db, "workout", deviceId: "my-whoop"), 1)
+            XCTAssertEqual(try count(db, "dayOwnership", deviceId: "my-whoop"), 1)
+        }
+    }
+
+    private func count(_ db: Database, _ table: String, deviceId: String) throws -> Int {
+        try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM \(table) WHERE deviceId = ?", arguments: [deviceId]) ?? 0
+    }
 }

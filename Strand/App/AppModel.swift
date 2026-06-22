@@ -1413,6 +1413,26 @@ final class AppModel: ObservableObject {
         return await storageReport()
     }
 
+    /// Remove Apple Health rows imported into NOOP's local database without touching strap-recorded data
+    /// or leftover picker/temp files. Importers write Apple data under `apple-health`; early workout rows
+    /// may still use the legacy `apple_health` partition, so clear both source ids.
+    @discardableResult
+    func removeAppleHealthImportedData() async -> Bool {
+        guard let store = await repo.storeHandle() else { return false }
+        do {
+            let registry = DeviceRegistryStore(dbQueue: store.registryQueue)
+            try registry.deleteAllData(deviceId: appleDeviceId)
+            try registry.deleteAllData(deviceId: "apple_health")
+            try? await store.checkpointWAL()
+            await repo.refresh()
+            finishImport(.appleHealth, summary: "Removed Apple Health imported data")
+            return true
+        } catch {
+            finishImport(.appleHealth, summary: "Remove failed: \(error)", failed: true)
+            return false
+        }
+    }
+
     /// Remove NOOP's stranded `noop-*` temp scratch (import copies, the multi-GB `noop-health-*`
     /// export.xml an interrupted import leaves behind — #590, exports, backups, raw captures). Mirrors
     /// `purgeImportInbox`'s 60 s in-flight guard so a concurrent import/export isn't disturbed.

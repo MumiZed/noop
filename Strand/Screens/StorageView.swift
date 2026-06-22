@@ -7,15 +7,18 @@ import StrandDesign
 /// launch, WAL truncate after each import); this screen makes the footprint VISIBLE and gives a manual
 /// "Clean up now" escape hatch for anyone who already grew a backlog before the fix shipped.
 ///
-/// Read-only otherwise: it shows the database size, the leftover Inbox size, and any stranded import
-/// temp files. The button purges Inbox + temp and truncates the WAL — never touches live rows.
+/// The cleanup button purges Inbox + temp and truncates the WAL; the separate imported-data action clears
+/// only the Apple Health source rows, never live WHOOP rows.
 struct StorageView: View {
     @EnvironmentObject var model: AppModel
 
     @State private var report: AppModel.StorageReport?
     @State private var loading = true
     @State private var cleaning = false
+    @State private var removingAppleHealth = false
+    @State private var confirmRemoveAppleHealth = false
     @State private var lastCleanedSummary: String?
+    @State private var removedImportSummary: String?
 
     var body: some View {
         ScreenScaffold(title: "Storage",
@@ -25,6 +28,7 @@ struct StorageView: View {
             } else if let report {
                 breakdownCard(report)
                 cleanUpCard(report)
+                removeImportedDataCard
             } else {
                 DataPendingNote(title: "Storage unavailable",
                                 message: "Couldn't read the local store right now. Try again in a moment.",
@@ -33,6 +37,16 @@ struct StorageView: View {
             explainerCard
         }
         .task { await load() }
+        .confirmationDialog("Remove Apple Health import?",
+                            isPresented: $confirmRemoveAppleHealth,
+                            titleVisibility: .visible) {
+            Button("Remove Apple Health import", role: .destructive) {
+                Task { await removeAppleHealthImport() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This deletes Apple Health rows stored inside NOOP. Strap-recorded WHOOP data and files in Apple Health are not touched.")
+        }
     }
 
     // MARK: - Cards
@@ -108,6 +122,39 @@ struct StorageView: View {
             symbol: "questionmark.circle")
     }
 
+    private var removeImportedDataCard: some View {
+        StrandCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Remove imported data")
+                    .font(StrandFont.headline)
+                    .foregroundStyle(StrandPalette.textPrimary)
+                Text("Clear the Apple Health import source from NOOP's local database, including imported daily totals, steps, vitals, and workouts. This does not change Apple Health or strap-recorded WHOOP data.")
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if let removedImportSummary {
+                    Text(removedImportSummary)
+                        .font(StrandFont.footnote)
+                        .foregroundStyle(StrandPalette.statusPositive)
+                }
+
+                Button(role: .destructive) {
+                    confirmRemoveAppleHealth = true
+                } label: {
+                    HStack(spacing: 8) {
+                        if removingAppleHealth { ProgressView().controlSize(.small) }
+                        Text(removingAppleHealth ? "Removing..." : "Remove Apple Health import")
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .disabled(removingAppleHealth)
+                .accessibilityLabel("Remove Apple Health imported data")
+            }
+        }
+    }
+
     // MARK: - Row
 
     private func row(icon: String, label: LocalizedStringKey, bytes: Int64?,
@@ -154,6 +201,17 @@ struct StorageView: View {
         report = r
         lastCleanedSummary = freed > 0 ? "Reclaimed \(Self.format(freed))." : "Already clean."
         cleaning = false
+    }
+
+    private func removeAppleHealthImport() async {
+        guard !removingAppleHealth else { return }
+        removingAppleHealth = true
+        let removed = await model.removeAppleHealthImportedData()
+        report = await model.storageReport()
+        removedImportSummary = removed
+            ? "Apple Health imported data removed. You can import it again later."
+            : "Couldn't remove Apple Health imported data right now."
+        removingAppleHealth = false
     }
 
     /// Human byte size, decimal (matches iOS Settings' "Documents & Data" presentation).
