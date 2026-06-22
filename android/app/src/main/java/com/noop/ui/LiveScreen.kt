@@ -1059,17 +1059,17 @@ private fun SignalTrustTile(tile: SignalTile, modifier: Modifier = Modifier) {
 
 // MARK: - Pure helpers (shared by the body console + the trust rail)
 
-private fun signalTrustSummary(live: LiveState, activeConnection: Boolean): String = when {
-    activeConnection && live.encryptedBond -> "Encrypted stream — deep controls and history sync available."
-    activeConnection -> "Live heart rate is flowing; full strap controls need an encrypted bond."
+internal fun signalTrustSummary(live: LiveState, activeConnection: Boolean): String = when {
+    activeConnection && live.encryptedBond -> "Secure link active. History sync and strap controls are available."
+    activeConnection -> "Live heart rate is flowing; pairing unlocks strap controls."
     live.connected -> "Connected, waiting for a streaming state."
     // The actionable "Scan and connect…" CTA now lives in the above-the-fold OfflineConnectCallout,
     // so this ring caption stays a calm empty-state descriptor rather than a competing CTA.
     else -> "Live heart rate appears here once a strap is connected."
 }
 
-private fun connectionModeDetail(live: LiveState, activeConnection: Boolean): String = when {
-    activeConnection && live.encryptedBond -> "Full strap stream is active."
+internal fun connectionModeDetail(live: LiveState, activeConnection: Boolean): String = when {
+    activeConnection && live.encryptedBond -> "Strap stream is active."
     activeConnection -> "Heart rate stream is active."
     live.connected -> "Radio connected, stream not yet trusted."
     else -> "No live stream."
