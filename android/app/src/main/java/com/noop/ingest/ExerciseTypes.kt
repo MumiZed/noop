@@ -47,6 +47,8 @@ object ExerciseTypes {
      */
     val EXTRA: List<Pair<String, Int>> = listOf(
         "Padel" to EX.EXERCISE_TYPE_OTHER_WORKOUT,
+        "Indoor walk" to EX.EXERCISE_TYPE_WALKING,
+        "Bodybuilding" to EX.EXERCISE_TYPE_STRENGTH_TRAINING,
     )
 
     /** Types where a route makes sense -> GPS defaults on. */

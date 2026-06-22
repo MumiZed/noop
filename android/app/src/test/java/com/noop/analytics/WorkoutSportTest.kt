@@ -16,8 +16,21 @@ class WorkoutSportTest {
     @Test fun running_isDistanceSport_strength_isNot() {
         assertTrue(WorkoutSport.all.first { it.name == "Running" }.isDistanceSport)
         assertTrue(WorkoutSport.all.first { it.name == "Cycling" }.isDistanceSport)
+        assertTrue(WorkoutSport.all.first { it.name == "Walking" }.isDistanceSport)
         assertFalse(WorkoutSport.all.first { it.name == "Strength" }.isDistanceSport)
+        assertFalse(WorkoutSport.all.first { it.name == "Indoor walk" }.isDistanceSport)
+        assertFalse(WorkoutSport.all.first { it.name == "Bodybuilding" }.isDistanceSport)
         assertFalse(WorkoutSport.all.first { it.name == "Yoga" }.isDistanceSport)
+    }
+
+    @Test fun requestedExtras_keepFallbackTypesWithoutGpsDefault() {
+        val indoorWalk = WorkoutSport.all.first { it.name == "Indoor walk" }
+        val bodybuilding = WorkoutSport.all.first { it.name == "Bodybuilding" }
+
+        assertEquals(ExerciseSessionRecord.EXERCISE_TYPE_WALKING, indoorWalk.exerciseType)
+        assertFalse(indoorWalk.isDistanceSport)
+        assertEquals(ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING, bodybuilding.exerciseType)
+        assertFalse(bodybuilding.isDistanceSport)
     }
 
     @Test fun unknownType_fallsBackToOther() {

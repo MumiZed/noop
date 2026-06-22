@@ -23,8 +23,8 @@ enum WorkoutCatalog {
     }
 
     /// Ordered to match Android `WorkoutSport.all`: common / distance first, the rest, the EXTRA
-    /// sports HC has no type for (Padel — #77/#152), then the generic "Other" last. Distance flags
-    /// mirror Android `ExerciseTypes.DISTANCE_TYPES`.
+    /// sports HC has no dedicated type for (Padel #77/#152, Indoor walk / Bodybuilding #546), then
+    /// the generic "Other" last. Distance flags mirror Android `ExerciseTypes.DISTANCE_TYPES`.
     static let all: [Sport] = [
         Sport(name: "Running", isDistanceSport: true),
         Sport(name: "Walking", isDistanceSport: true),
@@ -50,8 +50,10 @@ enum WorkoutCatalog {
         Sport(name: "Tennis", isDistanceSport: false),
         Sport(name: "Squash", isDistanceSport: false),
         Sport(name: "Table tennis", isDistanceSport: false),
-        // EXTRA — no Health Connect type, still first-class here. (#77/#152)
+        // EXTRA — no dedicated Health Connect type, still first-class here. (#77/#152, #546)
         Sport(name: "Padel", isDistanceSport: false),
+        Sport(name: "Indoor walk", isDistanceSport: false),
+        Sport(name: "Bodybuilding", isDistanceSport: false),
         Sport(name: "Other", isDistanceSport: false),
     ]
 
