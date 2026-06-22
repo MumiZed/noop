@@ -44,6 +44,7 @@ struct CoachView: View {
                 // v5: a SECOND opt-in, only meaningful once data access is on — folds a summary of the
                 // new on-device signals (your strongest patterns + Lab Book) into the coach context.
                 if coach.dataConsent { onDeviceSignalsBar }
+                customInstructionsCard
                 transcript
                 if let error = coach.errorText, !error.isEmpty {
                     errorBanner(error)
@@ -122,6 +123,43 @@ struct CoachView: View {
         }
     }
 
+    /// Optional user-authored coaching preference appended to the prompt context.
+    private var customInstructionsCard: some View {
+        NoopCard(padding: 14, tint: StrandPalette.chargeColor) {
+            customInstructionsEditor
+        }
+    }
+
+    private var customInstructionsEditor: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Coach instructions").strandOverline()
+                Spacer()
+                if !coach.customInstructions.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Button("Clear") { coach.customInstructions = "" }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                        .font(StrandFont.footnote)
+                        .accessibilityLabel("Clear coach instructions")
+                }
+            }
+            TextField("Be direct, prioritize cycling, keep plans conservative",
+                      text: $coach.customInstructions,
+                      axis: .vertical)
+                .textFieldStyle(.plain)
+                .font(StrandFont.body)
+                .foregroundStyle(StrandPalette.textPrimary)
+                .lineLimit(2...5)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .background(StrandPalette.surfaceInset,
+                            in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(StrandPalette.hairline, lineWidth: 1))
+                .accessibilityLabel("Coach instructions")
+        }
+    }
+
     // MARK: - Setup (no key yet)
 
     private var setupCard: some View {
@@ -178,6 +216,7 @@ struct CoachView: View {
 
                 // Model
                 modelSelector
+                customInstructionsEditor
 
                 // Key
                 VStack(alignment: .leading, spacing: 6) {

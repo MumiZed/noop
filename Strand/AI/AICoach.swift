@@ -182,6 +182,14 @@ final class AICoachEngine: ObservableObject {
     @Published var includeOnDeviceSignals: Bool {
         didSet { UserDefaults.standard.set(includeOnDeviceSignals, forKey: Self.onDeviceSignalsKey) }
     }
+    /// Optional user-authored coaching preference. Stored locally in UserDefaults (not a secret) and sent
+    /// only as part of a user-initiated Coach request, after trimming and length-capping.
+    @Published var customInstructions: String {
+        didSet {
+            UserDefaults.standard.set(Self.cleanCustomInstructions(customInstructions),
+                                      forKey: Self.customInstructionsKey)
+        }
+    }
 
     private let repo: Repository
     private let session: URLSession
@@ -191,6 +199,7 @@ final class AICoachEngine: ObservableObject {
     private static let consentKey = "ai.dataConsent"
     private static let customConnectedKey = "ai.customConnected"
     private static let onDeviceSignalsKey = "ai.includeOnDeviceSignals"
+    private static let customInstructionsKey = "ai.customInstructions"
 
     /// The system prompt that frames every request. Anonymous — frames the assistant only as a coach.
     private let systemPrompt = """
@@ -247,6 +256,8 @@ final class AICoachEngine: ObservableObject {
         self.customBaseURL = UserDefaults.standard.string(forKey: AIProvider.customBaseURLKey) ?? ""
         self.customConnected = UserDefaults.standard.bool(forKey: Self.customConnectedKey)
         self.includeOnDeviceSignals = UserDefaults.standard.bool(forKey: Self.onDeviceSignalsKey)
+        self.customInstructions = Self.cleanCustomInstructions(
+            UserDefaults.standard.string(forKey: Self.customInstructionsKey) ?? "")
     }
 
     // MARK: Key management
@@ -375,7 +386,7 @@ final class AICoachEngine: ObservableObject {
         // full running history so follow-ups stay coherent; the context only needs to ride the
         // earliest user message.
         // Include the user's data ONLY with explicit consent; otherwise send a note instead of numbers.
-        let context = dataConsent ? await buildFullContext() : noConsentNote
+        let context = contextWithCustomInstructions(dataConsent ? await buildFullContext() : noConsentNote)
         let wire = wireMessages(context: context)
 
         do {
@@ -398,7 +409,7 @@ final class AICoachEngine: ObservableObject {
         sending = true
         defer { sending = false }
 
-        let context = await buildFullContext()
+        let context = contextWithCustomInstructions(await buildFullContext())
         let instruction = """
         Based on the data above, give me TODAY'S coaching brief in three short parts: \
         (1) my readiness in one line, citing charge, HRV and rest; \
@@ -431,10 +442,36 @@ final class AICoachEngine: ObservableObject {
         return ctx
     }
 
-    /// A SUMMARY-ONLY block of the new on-device signals — the user's strongest n-of-1 correlations
-    /// (lag-aware EffectRanker) and a one-line roll-up of their Lab Book markers. Plain sentences, never
-    /// raw readings: this rides the same text channel as the metrics summary, so the no-raw-egress posture
-    /// holds. Gated by the caller on the second opt-in; returns "" when there's nothing worth adding.
+    // MARK: - Custom instructions
+
+    /// Trim and cap user-authored instructions before they are stored or sent to a provider.
+    nonisolated static func cleanCustomInstructions(_ input: String, limit: Int = 800) -> String {
+        let cleaned = input
+            .replacingOccurrences(of: "\r\n", with: "\n")
+            .split(separator: "\n", omittingEmptySubsequences: false)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .joined(separator: "\n")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard cleaned.count > limit else { return cleaned }
+        return String(cleaned.prefix(limit)).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// The optional prompt block appended to the metrics/no-consent context.
+    nonisolated static func customInstructionBlock(_ input: String) -> String? {
+        let cleaned = cleanCustomInstructions(input)
+        guard !cleaned.isEmpty else { return nil }
+        return "USER COACHING PREFERENCES:\n" + cleaned
+    }
+
+    func contextWithCustomInstructions(_ context: String) -> String {
+        guard let block = Self.customInstructionBlock(customInstructions) else { return context }
+        return context + "\n\n" + block
+    }
+
+    // MARK: - On-device signals
+
+    /// A summary-only block of the new on-device signals: the user's strongest n-of-1 correlations
+    /// and a one-line roll-up of their Lab Book markers. Plain sentences, never raw readings.
     func onDeviceSignalsBlock() async -> String {
         var lines: [String] = []
 
