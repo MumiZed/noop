@@ -909,10 +909,11 @@ private fun StressSemicircleGauge(
                     // a small hub dot, no glow.
                     val needleColor = Palette.sample(Palette.stressGradientStops, animated)
                     val angle = Math.toRadians((180f + 180f * animated).toDouble())
-                    val tipR = radius - stroke * 0.15f
+                    val markerR = radius - stroke * 0.15f
+                    val pointerR = min(markerR, stroke * 1.75f)
                     val tip = Offset(
-                        center.x + (tipR * cos(angle)).toFloat(),
-                        center.y + (tipR * sin(angle)).toFloat(),
+                        center.x + (pointerR * cos(angle)).toFloat(),
+                        center.y + (pointerR * sin(angle)).toFloat(),
                     )
                     // Two base points either side of the hub, perpendicular to the needle, so
                     // the pointer tapers from a small base to the tip.
@@ -933,6 +934,12 @@ private fun StressSemicircleGauge(
                         close()
                     }
                     drawPath(needle, color = needleColor)
+                    val marker = Offset(
+                        center.x + (markerR * cos(angle)).toFloat(),
+                        center.y + (markerR * sin(angle)).toFloat(),
+                    )
+                    drawCircle(color = Palette.tipCore, radius = stroke * 0.21f, center = marker)
+                    drawCircle(color = needleColor.copy(alpha = 0.4f), radius = stroke * 0.21f, center = marker)
                     // Hub — a flat textPrimary core dot with an inset ring, anchoring the needle.
                     drawCircle(color = Palette.surfaceInset, radius = 9.dp.toPx(), center = center)
                     drawCircle(color = needleColor, radius = 5.dp.toPx(), center = center)

@@ -120,6 +120,9 @@ public struct BevelGauge: View {
             arcShape(to: 1.0)
                 .stroke(StrandPalette.surfaceInset,
                         style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+            arcShape(to: 1.0)
+                .stroke(StrandPalette.hairlineStrong.opacity(0.28),
+                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
 
             // Filled gradient arc.
             arcShape(to: animatedFraction)

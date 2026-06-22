@@ -825,12 +825,16 @@ struct StressNeedle: View {
             // Angle along the 180° span (π … 2π), measured from the hub.
             // Explicitly-typed sub-expressions: the CGFloat↔Double mix in the tip arithmetic
             // makes the SwiftUI type-checker thrash (it times out the body on a Debug build),
-            // so cast cos/sin to CGFloat and break the point out step by step. Behaviour-identical.
+            // so cast cos/sin to CGFloat and break the points out step by step.
             let theta: Double = .pi + .pi * min(max(fraction, 0), 1)
-            let reach: CGFloat = radius - lineWidth * 0.55
-            let tipX: CGFloat = center.x + reach * CGFloat(cos(theta))
-            let tipY: CGFloat = center.y + reach * CGFloat(sin(theta))
+            let markerReach: CGFloat = radius - lineWidth * 0.55
+            let pointerReach: CGFloat = min(markerReach, lineWidth * 1.75)
+            let tipX: CGFloat = center.x + pointerReach * CGFloat(cos(theta))
+            let tipY: CGFloat = center.y + pointerReach * CGFloat(sin(theta))
             let tip = CGPoint(x: tipX, y: tipY)
+            let markerX: CGFloat = center.x + markerReach * CGFloat(cos(theta))
+            let markerY: CGFloat = center.y + markerReach * CGFloat(sin(theta))
+            let marker = CGPoint(x: markerX, y: markerY)
             ZStack {
                 Path { p in
                     p.move(to: center)
@@ -851,7 +855,7 @@ struct StressNeedle: View {
                     .fill(StrandPalette.tipCore)
                     .frame(width: lineWidth * 0.42, height: lineWidth * 0.42)
                     .overlay(Circle().fill(StressRamp.color(fraction * 3.0)).opacity(0.4))
-                    .position(tip)
+                    .position(marker)
             }
         }
         .accessibilityHidden(true)

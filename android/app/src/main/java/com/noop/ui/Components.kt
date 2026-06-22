@@ -716,6 +716,15 @@ fun BevelGauge(
                         size = arcSize,
                         style = sweepStroke,
                     )
+                    drawArc(
+                        color = Palette.hairlineStrong.copy(alpha = 0.28f),
+                        startAngle = startDeg,
+                        sweepAngle = spanDeg,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = sweepStroke,
+                    )
 
                     // Filled gradient arc.
                     if (animatedFraction > 0.001f) {
