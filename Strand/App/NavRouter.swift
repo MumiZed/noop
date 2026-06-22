@@ -15,9 +15,8 @@ import Combine
 // roots (`StrandApp`, `StrandiOSApp`) as an `@EnvironmentObject`.
 @MainActor
 final class NavRouter: ObservableObject {
-    /// A top-level destination a screen can ask the shell to open. Deliberately minimal — the Devices
-    /// manager plus the v5 pillar screens the new in-hub rows deep-link to (Insights hub, Lab Book,
-    /// the fused record, the experimental Rhythm visualization).
+    /// A top-level destination a screen can ask the shell to open. Deliberately minimal: the Devices
+    /// manager plus high-value screens that other surfaces deep-link to without knowing the active shell.
     enum Destination: String, Equatable, Identifiable {
         case devices
         case insightsHub
@@ -25,6 +24,9 @@ final class NavRouter: ObservableObject {
         case fusedRecord
         case rhythm
         case trends
+        case stress
+        case health
+        case explore
 
         var id: String { rawValue }
 
@@ -59,4 +61,10 @@ final class NavRouter: ObservableObject {
     func openRhythm() { requestedDestination = .rhythm }
     /// Open the Trends screen (where a "new data" reading deep-links).
     func openTrends() { requestedDestination = .trends }
+    /// Open Stress from a dashboard shortcut or check-in surface.
+    func openStress() { requestedDestination = .stress }
+    /// Open Health, including Fitness Age and Vitality.
+    func openHealth() { requestedDestination = .health }
+    /// Open Explore / Deep Timeline.
+    func openExplore() { requestedDestination = .explore }
 }

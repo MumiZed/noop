@@ -15,9 +15,9 @@ struct RootTabView: View {
     @State private var quickAction: QuickAction?
     /// Presents the Devices manager (pair / switch bands) when a screen asks the shell to open it.
     @State private var showDevices = false
-    /// A routed v5 pillar screen (Insights hub / Lab Book / fused record / Rhythm) presented as a sheet
-    /// when a hub row deep-links to it via NavRouter. nil = closed.
-    @State private var routedPillar: NavRouter.Destination?
+    /// A routed top-level screen presented as a sheet when another surface deep-links to it via NavRouter.
+    /// Primary tabs still switch tabs instead. nil = closed.
+    @State private var routedDestination: NavRouter.Destination?
     /// Selected tab — bound so tab switches can crossfade (README §Motion: ~240ms opacity swap
     /// between tab roots, calm easing). Defaults to Today.
     @State private var selectedTab: Int = 0
@@ -70,23 +70,23 @@ struct RootTabView: View {
         .sheet(isPresented: $showDevices) {
             devicesScreen
         }
-        // v5 pillar deep-links (Insights hub / Lab Book / fused record / Rhythm) present as a sheet in
-        // their own nav stack — the same idiom the quick-action + Devices screens use on iPhone.
-        .sheet(item: $routedPillar) { dest in
-            pillarScreen(dest)
+        // Non-tab top-level deep-links present in their own nav stack, the same idiom the quick-action
+        // + Devices screens use on iPhone.
+        .sheet(item: $routedDestination) { dest in
+            routedScreen(dest)
         }
-        // Honour a router request: Devices keeps its dedicated sheet; the v5 pillars route through the
-        // shared pillar sheet. Cleared so the same tap can fire again later.
+        // Honour a router request: Devices keeps its dedicated sheet; non-tab destinations route through
+        // the shared routed sheet. Cleared so the same tap can fire again later.
         .onChange(of: router.requestedDestination) { _, dest in
             switch dest {
             case .devices:
                 showDevices = true
                 router.requestedDestination = nil
-            case .insightsHub, .labBook, .fusedRecord, .rhythm:
-                routedPillar = dest
+            case .insightsHub, .labBook, .fusedRecord, .rhythm, .stress, .health, .explore:
+                routedDestination = dest
                 router.requestedDestination = nil
             case .trends:
-                // Trends is a primary tab on iPhone (not a pillar sheet) — switch to it.
+                // Trends is a primary tab on iPhone (not a routed sheet) — switch to it.
                 withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.24)) { selectedTab = 1 }
                 router.requestedDestination = nil
             case nil:
@@ -102,18 +102,21 @@ struct RootTabView: View {
         }
     }
 
-    /// A routed v5 pillar screen wrapped in its own nav stack + Done button (mirrors `quickScreen`).
+    /// A routed top-level screen wrapped in its own nav stack + Done button (mirrors `quickScreen`).
     @ViewBuilder
-    private func pillarScreen(_ dest: NavRouter.Destination) -> some View {
+    private func routedScreen(_ dest: NavRouter.Destination) -> some View {
         NavigationStack {
             Group {
                 switch dest {
                 case .insightsHub: InsightsHubView()
                 case .labBook: LabBookView()
                 case .fusedRecord: FusedRecordHost()
-                case .rhythm: RhythmHost(onClose: { routedPillar = nil })
+                case .rhythm: RhythmHost(onClose: { routedDestination = nil })
+                case .stress: StressView()
+                case .health: HealthView()
+                case .explore: MetricExplorerView()
                 case .devices: DevicesView()
-                // .trends is never presented as a pillar sheet on iPhone (it's a primary tab — the
+                // .trends is never presented as a routed sheet on iPhone (it's a primary tab — the
                 // requestedDestination handler switches `selectedTab` instead), but the switch must stay
                 // exhaustive. Fall back to Trends inside the sheet host if it ever arrives here.
                 case .trends: TrendsView()
@@ -124,7 +127,7 @@ struct RootTabView: View {
             .toolbarBackground(StrandPalette.surfaceBase, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { routedPillar = nil }
+                    Button("Done") { routedDestination = nil }
                         .foregroundStyle(StrandPalette.accent)
                 }
             }

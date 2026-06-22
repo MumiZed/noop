@@ -149,6 +149,9 @@ struct RootView: View {
             case .fusedRecord: selection = .fusedRecord
             case .rhythm: selection = .rhythm
             case .trends: selection = .trends
+            case .stress: selection = .stress
+            case .health: selection = .health
+            case .explore: selection = .explore
             case nil: break
             }
             if dest != nil { router.requestedDestination = nil }

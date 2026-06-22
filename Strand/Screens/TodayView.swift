@@ -614,6 +614,7 @@ struct TodayView: View {
                 readinessSection
                 metricsSection
                 workoutsSection
+                exploreShortcutsSection
                 // Honest, dismissible 12-hourly donation ask — a card in the flow, never a modal.
                 DonationNudgeCard()
                 #if os(iOS)
@@ -849,6 +850,76 @@ struct TodayView: View {
         .accessibilityLabel("Support NOOP — donate or get in touch")
     }
     #endif
+
+    // MARK: Featured shortcuts (#582)
+
+    /// First step toward configurable dashboard feature cards: put high-value Explore/Health tools on
+    /// Today as real tappable cards, without changing the user's metric layout or scoring data.
+    private var exploreShortcutsSection: some View {
+        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
+            SectionHeader("Featured Tools", overline: "From Explore", trailing: "Tap to open")
+            LazyVGrid(columns: grid, alignment: .leading, spacing: NoopMetrics.gap) {
+                shortcutCard(title: "Deep Timeline",
+                             subtitle: "Zoom into every metric",
+                             icon: "waveform.path.ecg",
+                             tint: StrandPalette.metricCyan) {
+                    router.openExplore()
+                }
+                shortcutCard(title: "Stress",
+                             subtitle: "Autonomic load and calm tools",
+                             icon: "gauge.with.dots.needle.50percent",
+                             tint: StrandPalette.stressColor) {
+                    router.openStress()
+                }
+                shortcutCard(title: "Fitness Age",
+                             subtitle: "Weekly heart-fitness view",
+                             icon: "figure.run",
+                             tint: StrandPalette.accent) {
+                    router.openHealth()
+                }
+            }
+        }
+    }
+
+    private func shortcutCard(title: LocalizedStringKey, subtitle: LocalizedStringKey,
+                              icon: String, tint: Color, action: @escaping () -> Void) -> some View {
+        Button {
+            #if os(iOS)
+            StrandHaptic.selection.play()
+            #endif
+            action()
+        } label: {
+            NoopCard(tint: tint) {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        Image(systemName: icon)
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(tint)
+                            .accessibilityHidden(true)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(StrandPalette.textTertiary)
+                            .accessibilityHidden(true)
+                    }
+                    Text(title)
+                        .font(StrandFont.headline)
+                        .foregroundStyle(StrandPalette.textPrimary)
+                        .lineLimit(1)
+                    Text(subtitle)
+                        .font(StrandFont.caption)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
+                .frame(minHeight: 96, alignment: .topLeading)
+            }
+        }
+        .buttonStyle(StrandPressableButtonStyle(cornerRadius: NoopMetrics.cardRadius))
+        .accessibilityLabel(Text(title))
+        .accessibilityHint(Text(subtitle))
+    }
 
     // MARK: Readiness — on-device training-readiness synthesis (HRV / resting-HR / load).
 
