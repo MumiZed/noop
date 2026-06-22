@@ -251,13 +251,34 @@ public struct ChartCard<ChartBody: View, Footer: View>: View {
 /// A footer row of small "label / value" stats for ChartCard.
 public struct ChartFooter: View {
     let items: [(LocalizedStringKey, String)]
-    public init(_ items: [(LocalizedStringKey, String)]) { self.items = items }
+    let minimumItemWidth: CGFloat
+
+    public init(_ items: [(LocalizedStringKey, String)], minimumItemWidth: CGFloat = 92) {
+        self.items = items
+        self.minimumItemWidth = minimumItemWidth
+    }
+
     public var body: some View {
-        HStack(spacing: 0) {
+        LazyVGrid(
+            columns: [GridItem(.adaptive(minimum: minimumItemWidth), spacing: 12, alignment: .leading)],
+            alignment: .leading,
+            spacing: 8
+        ) {
             ForEach(Array(items.enumerated()), id: \.offset) { _, it in
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(it.0).textCase(.uppercase).font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
-                    Text(it.1).font(StrandFont.captionNumber).foregroundStyle(StrandPalette.textSecondary)
+                    Text(it.0)
+                        .textCase(.uppercase)
+                        .font(StrandFont.footnote)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.82)
+                        .allowsTightening(true)
+                    Text(it.1)
+                        .font(StrandFont.captionNumber)
+                        .foregroundStyle(StrandPalette.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.72)
+                        .allowsTightening(true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
