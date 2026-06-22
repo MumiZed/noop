@@ -21,6 +21,11 @@ class SleepImportedFiguresTest {
     )
 
     @Test
+    fun sleepSessionQueryUpperBound_includesOneDayFutureSkew() {
+        assertEquals(1_700_086_400L, sleepSessionQueryUpperBound(1_700_000_000L))
+    }
+
+    @Test
     fun importedPerformanceWinsPerDay() {
         val days = listOf(day("2026-06-01", 420.0), day("2026-06-02", 410.0))
         val imported = ImportedSleepSeries(performance = mapOf("2026-06-02" to 85.0))

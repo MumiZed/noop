@@ -323,15 +323,16 @@ fun TodayScreen(
     // The Rest SCORE (0–100) for the selected day — IntelligenceEngine's Rest composite, written to the
     // `sleep_performance` metric series. The Key-Metrics "Rest" tile shows THIS, with hours-in-bed kept
     // as the caption; the tile previously showed hours where the score belonged (#248). resolvedSeries
-    // merges imported + computed sleep_performance (imported-wins), so an importer sees the export's
-    // figure and a Bluetooth-only user sees the on-device composite. Null until loaded / no night yet.
+    // merges imported + computed sleep_performance (imported-wins), and now falls back to deriving the
+    // composite from a DailyMetric row when an older cache has sleep figures but no long-format series.
+    // Null until loaded / no selected-day night yet; never borrow a value from another day.
     var restScoreForDay by remember { mutableStateOf<Double?>(null) }
     LaunchedEffect(days, selectedDayKey) {
         val byDay = runCatching {
             viewModel.repo.resolvedSeries("sleep_performance", "my-whoop", "0000-00-00", "9999-99-99")
                 .values.associate { it.first to it.second }
         }.getOrDefault(emptyMap())
-        restScoreForDay = byDay[selectedDayKey] ?: byDay.entries.maxByOrNull { it.key }?.value
+        restScoreForDay = byDay[selectedDayKey]
     }
 
     // Provenance (COMPONENT 4): the REAL per-metric merge winner for the selected day's derived scores,

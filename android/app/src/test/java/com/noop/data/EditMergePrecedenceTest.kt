@@ -1,6 +1,7 @@
 package com.noop.data
 
 import com.noop.analytics.AnalyticsEngine
+import com.noop.analytics.RestScorer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -68,6 +69,17 @@ class EditMergePrecedenceTest {
         assertEquals(480.0, merged[0].totalSleepMin!!, 0.0)
         assertEquals(90.0, merged[0].deepMin!!, 0.0)
         assertEquals(0.92, merged[0].efficiency!!, 0.0)
+    }
+
+    @Test
+    fun dailyColumn_derivesSleepPerformanceFromDailySleepFields() {
+        val d = full("2026-06-12", 480.0, 90.0, 110.0, 280.0, 0.92, 80.0, 9.0, "my-whoop")
+
+        assertEquals(
+            RestScorer.restFromDaily(d)!!,
+            WhoopRepository.dailyColumn("sleep_performance", d)!!,
+            1e-9,
+        )
     }
 
     @Test

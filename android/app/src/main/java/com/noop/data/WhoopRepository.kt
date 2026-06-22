@@ -1,6 +1,7 @@
 package com.noop.data
 
 import android.content.Context
+import com.noop.analytics.RestScorer
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlin.math.roundToInt
@@ -955,6 +956,7 @@ class WhoopRepository(private val dao: WhoopDao) {
          */
         internal fun dailyColumn(key: String, d: DailyMetric): Double? = when (key) {
             "recovery" -> d.recovery
+            "sleep_performance" -> RestScorer.restFromDaily(d)
             "hrv" -> d.avgHrv
             "rhr", "resting_hr" -> d.restingHr?.toDouble()
             "strain" -> d.strain

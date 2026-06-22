@@ -143,8 +143,9 @@ fun SleepScreen(
     LaunchedEffect(days) {
         sleeps = runCatching {
             val now = System.currentTimeMillis() / 1000L
-            val imported = vm.repo.sleepSessions("my-whoop", 0L, now)
-            val computed = vm.repo.sleepSessions(vm.repo.computedDeviceId("my-whoop"), 0L, now)
+            val upperBound = sleepSessionQueryUpperBound(now)
+            val imported = vm.repo.sleepSessions("my-whoop", 0L, upperBound)
+            val computed = vm.repo.sleepSessions(vm.repo.computedDeviceId("my-whoop"), 0L, upperBound)
             // Key by the LOCAL wake-day (#304), matching WhoopRepository.mergeSleep — a UTC key
             // mis-attributed a UTC+ user's early-morning wake to yesterday. REUSE the existing
             // dayString(ts, offsetSec) overload; do not add a new one (it clashes on the JVM).
@@ -380,8 +381,9 @@ fun SleepScreen(
                         vm.addManualNap(startTs, endTs)
                         sleeps = runCatching {
                             val now = System.currentTimeMillis() / 1000L
-                            val imported = vm.repo.sleepSessions("my-whoop", 0L, now)
-                            val computed = vm.repo.sleepSessions(vm.repo.computedDeviceId("my-whoop"), 0L, now)
+                            val upperBound = sleepSessionQueryUpperBound(now)
+                            val imported = vm.repo.sleepSessions("my-whoop", 0L, upperBound)
+                            val computed = vm.repo.sleepSessions(vm.repo.computedDeviceId("my-whoop"), 0L, upperBound)
                             fun localEndDay(ts: Long): String {
                                 val offsetSec = (java.util.TimeZone.getDefault().getOffset(ts * 1000) / 1000).toLong()
                                 return AnalyticsEngine.dayString(ts, offsetSec)
@@ -2671,6 +2673,9 @@ private fun sessionClockLabel(session: SleepSession): String {
 /** Unix seconds → "YYYY-MM-DD" in the DEVICE timezone (vs AnalyticsEngine.dayString = UTC). */
 private fun localDayString(ts: Long): String =
     SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(ts * 1000L))
+
+/** Sleep nav reads a small future window so a strap/import clock skew cannot hide the newest night. */
+internal fun sleepSessionQueryUpperBound(nowSec: Long): Long = nowSec + 86_400L
 
 /** Unix seconds → a local wall-clock "HH:mm" (same 24h formatting the nav-header span uses). */
 private fun clockTimeLabel(ts: Long): String =
