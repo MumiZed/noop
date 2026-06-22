@@ -214,6 +214,12 @@ final class Backfiller {
         return "Backfill: session persisted \(rows) rows (\(motion) with motion) across \(nights) night(s)."
     }
 
+    /// One-line persistence failure diagnostic. If a local write fails we deliberately do NOT ack the
+    /// trim, so the strap should re-send the chunk later; this makes that safe hold visible in shared logs.
+    nonisolated static func persistenceFailureLine(stage: String, trim: UInt32) -> String {
+        "Backfill: \(stage) failed (trim=\(trim)) - holding ack so the strap re-sends; check local storage permissions/free disk and share this strap log."
+    }
+
     /// Commit one HISTORY_END chunk: (persist decoded → enqueueRaw when present) → setCursor → ackTrim.
     /// Early-returns on any throw to preserve the safe-trim invariant.
     ///
@@ -319,7 +325,12 @@ final class Backfiller {
             // rare insert failure — which returns and re-sends the whole chunk next session — can't
             // leave duplicate lines in the append-only reject archive.
             let counts: (hr: Int, rr: Int, events: Int, battery: Int, spo2: Int, skinTemp: Int, resp: Int, gravity: Int)
-            do { counts = try await store.insert(decoded, deviceId: deviceId) } catch { return }
+            do {
+                counts = try await store.insert(decoded, deviceId: deviceId)
+            } catch {
+                log?(Backfiller.persistenceFailureLine(stage: "decoded history persist", trim: trim))
+                return
+            }
             // Success-side observability (#150): tally what actually persisted so the session can emit
             // "persisted N rows (M with motion) across K night(s)" — the win-rate signal a log never had.
             let tally = Backfiller.chunkTally(counts: counts, timestamps: decoded.gravity.map(\.ts) + decoded.hr.map(\.ts))
@@ -351,10 +362,20 @@ final class Backfiller {
                     endTs: ref.wall,
                     frameCount: frames.count,
                     byteSize: frames.reduce(0) { $0 + $1.count })
-                do { try await store.enqueueRawBatch(meta, frames: frames) } catch { return }
+                do {
+                    try await store.enqueueRawBatch(meta, frames: frames)
+                } catch {
+                    log?(Backfiller.persistenceFailureLine(stage: "raw history capture persist", trim: trim))
+                    return
+                }
             }
         }
-        do { try await store.setCursor("strap_trim", Int(trim)) } catch { return }
+        do {
+            try await store.setCursor("strap_trim", Int(trim))
+        } catch {
+            log?(Backfiller.persistenceFailureLine(stage: "strap trim cursor persist", trim: trim))
+            return
+        }
 
         ackTrim(trim, endData)
         lastAckedTrim = trim   // #364: record the advanced cursor for the auto-continue spin-detector
