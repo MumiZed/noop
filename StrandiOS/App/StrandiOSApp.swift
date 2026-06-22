@@ -71,6 +71,8 @@ struct StrandiOSApp: App {
                         bpm: model.live.connected ? (model.bpm ?? model.live.heartRate) : nil,
                         recovery: model.repo.days.last(where: { $0.recovery != nil })?
                             .recovery.map { Int($0.rounded()) },
+                        effort: model.repo.days.last(where: { $0.strain != nil })?
+                            .strain.map { Int($0.rounded()) },
                         connected: model.live.connected
                     )
                 }
@@ -80,6 +82,8 @@ struct StrandiOSApp: App {
                         bpm: isConnected ? (model.bpm ?? model.live.heartRate) : nil,
                         recovery: model.repo.days.last(where: { $0.recovery != nil })?
                             .recovery.map { Int($0.rounded()) },
+                        effort: model.repo.days.last(where: { $0.strain != nil })?
+                            .strain.map { Int($0.rounded()) },
                         connected: isConnected
                     )
                 }
@@ -109,7 +113,7 @@ struct StrandiOSApp: App {
                 Task {
                     health.refreshAuthIfPreviouslyGranted()
                     await health.sync()
-                    WidgetSnapshot.publish(from: model)
+                    await WidgetSnapshot.publish(from: model)
                 }
             } else if phase == .background {
                 // #155: refresh the Documents/noop_sync.txt drop file the user's Siri Shortcut logs

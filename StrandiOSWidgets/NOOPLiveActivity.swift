@@ -20,10 +20,12 @@ struct NOOPLiveActivity: Widget {
                         .foregroundStyle(StrandPalette.textPrimary)
                 }
                 Spacer()
-                if let r = context.state.recovery {
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text("Charge").font(.caption2).foregroundStyle(StrandPalette.textSecondary)
-                        Text("\(r)%").font(.headline).foregroundStyle(StrandPalette.textPrimary)
+                VStack(alignment: .trailing, spacing: 4) {
+                    if let r = context.state.recovery {
+                        liveStat("Charge", value: "\(r)%", tint: StrandPalette.recoveryColor(Double(r)))
+                    }
+                    if let effort = context.state.effort {
+                        liveStat("Effort", value: "\(effort)", tint: StrandPalette.effortTint(fraction: Double(effort) / 100.0))
                     }
                 }
             }
@@ -37,12 +39,31 @@ struct NOOPLiveActivity: Widget {
                         .foregroundStyle(StrandPalette.statusCritical)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    if let r = context.state.recovery {
-                        Text("\(r)%").font(.headline)
+                    VStack(alignment: .trailing, spacing: 2) {
+                        if let r = context.state.recovery {
+                            Text("\(r)%")
+                                .font(.headline)
+                        }
+                        if let effort = context.state.effort {
+                            Text("E \(effort)")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(StrandPalette.effortColor)
+                        }
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    Text(context.attributes.title).font(.caption).foregroundStyle(.secondary)
+                    HStack(spacing: 10) {
+                        Text(context.attributes.title)
+                        if let r = context.state.recovery {
+                            Label("\(r)%", systemImage: "heart.fill")
+                                .foregroundStyle(StrandPalette.recoveryColor(Double(r)))
+                        }
+                        if let effort = context.state.effort {
+                            Label("\(effort)", systemImage: "figure.run")
+                                .foregroundStyle(StrandPalette.effortColor)
+                        }
+                    }
+                    .font(.caption)
                 }
             } compactLeading: {
                 Image(systemName: "heart.fill").foregroundStyle(StrandPalette.statusCritical)
@@ -51,6 +72,17 @@ struct NOOPLiveActivity: Widget {
             } minimal: {
                 Image(systemName: "heart.fill").foregroundStyle(StrandPalette.statusCritical)
             }
+        }
+    }
+
+    private func liveStat(_ label: String, value: String, tint: Color) -> some View {
+        VStack(alignment: .trailing, spacing: 1) {
+            Text(label)
+                .font(.caption2)
+                .foregroundStyle(StrandPalette.textSecondary)
+            Text(value)
+                .font(.headline)
+                .foregroundStyle(tint)
         }
     }
 }
