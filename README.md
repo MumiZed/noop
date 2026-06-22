@@ -20,6 +20,7 @@
 
 <p align="center">
   <a href="https://github.com/NoopApp/noop/releases/latest"><img alt="Latest release" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FNoopApp%2Fnoop%2Fmain%2Fdocs%2Fstats%2Frelease.json&style=flat-square"></a>
+  <a href="https://noop.fans/NoopApp/noop"><img alt="Mirror: noop.fans" src="https://img.shields.io/badge/mirror-noop.fans-6B737B?style=flat-square"></a>
   <a href="https://github.com/NoopApp/noop/stargazers"><img alt="Stars" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FNoopApp%2Fnoop%2Fmain%2Fdocs%2Fstats%2Fstars.json&style=flat-square"></a>
 </p>
 
