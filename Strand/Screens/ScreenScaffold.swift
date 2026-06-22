@@ -3,6 +3,8 @@ import StrandDesign
 
 /// Standard scrollable screen container: title + dark surface + content column.
 struct ScreenScaffold<Content: View, Trailing: View>: View {
+    private let edgePadding: CGFloat = 28
+
     /// Optional — when nil (and no subtitle) the header is omitted entirely, so a screen can supply its
     /// own custom header in `content` (iOS Today's compact top bar).
     let title: LocalizedStringKey?
@@ -31,9 +33,24 @@ struct ScreenScaffold<Content: View, Trailing: View>: View {
     #endif
 
     var body: some View {
+        #if os(iOS)
+        GeometryReader { geo in
+            // The iOS shell draws full-bleed behind the status bar; keep the first scroll row below it.
+            scrollContent(topSafeInset: geo.safeAreaInsets.top)
+        }
+        .background(StrandPalette.surfaceBase)
+        #else
+        scrollContent(topSafeInset: 0)
+            .background(StrandPalette.surfaceBase)
+        #endif
+    }
+
+    private func scrollContent(topSafeInset: CGFloat) -> some View {
         ScrollView {
             column
-            .padding(28)
+            .padding(.horizontal, edgePadding)
+            .padding(.top, edgePadding + topSafeInset)
+            .padding(.bottom, edgePadding)
             #if os(iOS)
             // The tab bar floats over the scroll content, so the last card sat hidden behind it.
             // Reserve extra bottom scroll room so every screen's final card clears the floating bar.
