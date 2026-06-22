@@ -135,6 +135,8 @@ struct TodayView: View {
     @State private var guideSection: ScoreSection?
     /// `nil` means the user tapped the generic first-run card / a non-section entry: open at the top.
     @State private var showGuideTop = false
+    // Small vital-metric explainers for non-score Key Metrics (HRV, RHR, SpO2, respiratory, calories).
+    @State private var vitalInfo: VitalMetricInfo?
 
     // One-time, dismissible first-run card pointing at the guide. Set true by either the primary tap
     // or the ✕, so it never shows again. @AppStorage matches the file's existing prefs style (#103).
@@ -684,6 +686,10 @@ struct TodayView: View {
         // The scoring guide opened at the top (the first-run card's primary action).
         .sheet(isPresented: $showGuideTop) {
             ScoringGuideView(onClose: { showGuideTop = false })
+        }
+        // Metric explainers for measured vitals that are not part of the Charge/Effort/Rest guide.
+        .sheet(item: $vitalInfo) { info in
+            VitalMetricInfoSheet(info: info, onClose: { vitalInfo = nil })
         }
         // The Updates inbox (the header bell). Both platforms.
         .sheet(isPresented: $showUpdatesInbox) {
@@ -1772,7 +1778,8 @@ struct TodayView: View {
                 caption: hrv.caption,
                 accent: hrv.value == "—" ? StrandPalette.textPrimary : StrandPalette.metricPurple,
                 sparkline: sparks["hrv"],
-                sparkColor: StrandPalette.metricPurple
+                sparkColor: StrandPalette.metricPurple,
+                accessory: { vitalInfoButton(.hrv) }
             )
         case .restingHr:
             let rhr = carriedVital(unit: "bpm", today: d?.restingHr.map(Double.init),
@@ -1783,7 +1790,8 @@ struct TodayView: View {
                 caption: rhr.caption,
                 accent: rhr.value == "—" ? StrandPalette.textPrimary : StrandPalette.metricRose,
                 sparkline: sparks["rhr"],
-                sparkColor: StrandPalette.metricRose
+                sparkColor: StrandPalette.metricRose,
+                accessory: { vitalInfoButton(.restingHr) }
             )
         case .bloodOxygen:
             let spo2 = carriedVital(unit: "SpO₂", today: d?.spo2Pct,
@@ -1794,7 +1802,8 @@ struct TodayView: View {
                 caption: spo2.caption,
                 accent: spo2.value == "—" ? StrandPalette.textPrimary : StrandPalette.metricCyan,
                 sparkline: sparks["spo2"],
-                sparkColor: StrandPalette.metricCyan
+                sparkColor: StrandPalette.metricCyan,
+                accessory: { vitalInfoButton(.bloodOxygen) }
             )
         case .respiratory:
             // Respiratory keeps its sparkline-tail fallback for a NON-carrying today (a sparse-but-recent
@@ -1812,7 +1821,8 @@ struct TodayView: View {
                 caption: (respValue != "—" && respCarry.value == "—") ? "rpm" : respCarry.caption,
                 accent: respValue == "—" ? StrandPalette.textPrimary : StrandPalette.accent,
                 sparkline: sparks["resp_rate"],
-                sparkColor: StrandPalette.accent
+                sparkColor: StrandPalette.accent,
+                accessory: { vitalInfoButton(.respiratory) }
             )
         case .steps:
             // Prefer a REAL step count: the strap's own @57 counter (DailyMetric.steps, WHOOP 5/MG),
@@ -1866,7 +1876,8 @@ struct TodayView: View {
                 caption: "active",
                 accent: StrandPalette.metricAmber,
                 sparkline: sparks["active_kcal"],
-                sparkColor: StrandPalette.metricAmber
+                sparkColor: StrandPalette.metricAmber,
+                accessory: { vitalInfoButton(.calories) }
             )
         }
     }
@@ -2041,6 +2052,22 @@ struct TodayView: View {
         .buttonStyle(.plain)
         .accessibilityLabel("How \(section.rawValue.capitalized) is calculated")
         .help("How this score is calculated")
+    }
+
+    /// Small inline info affordance for measured Key Metrics that are not Charge/Effort/Rest scores.
+    private func vitalInfoButton(_ info: VitalMetricInfo) -> some View {
+        Button {
+            vitalInfo = info
+        } label: {
+            Image(systemName: "info.circle")
+                .font(.system(size: 13, weight: .regular))
+                .foregroundStyle(StrandPalette.textTertiary)
+                .padding(8)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("What \(info.title) means")
+        .help("What this metric means")
     }
 
     /// H6 — the small ⚙︎ on an ESTIMATED Steps tile that opens the steps-calibration sheet. A WHOOP 4.0
@@ -2490,6 +2517,151 @@ private struct RecordingDot: View {
         .onAppear { if pulsing && !reduceMotion { animate = true } }
         .animation(pulsing && !reduceMotion ? StrandMotion.breathe : nil, value: animate)
         .accessibilityHidden(true)
+    }
+}
+
+private enum VitalMetricInfo: String, Identifiable {
+    case hrv
+    case restingHr
+    case bloodOxygen
+    case respiratory
+    case calories
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .hrv: return "HRV"
+        case .restingHr: return "Resting HR"
+        case .bloodOxygen: return "Blood Oxygen"
+        case .respiratory: return "Respiratory"
+        case .calories: return "Calories"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .hrv: return "waveform.path.ecg"
+        case .restingHr: return "heart"
+        case .bloodOxygen: return "drop"
+        case .respiratory: return "lungs"
+        case .calories: return "flame"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .hrv: return StrandPalette.metricPurple
+        case .restingHr: return StrandPalette.metricRose
+        case .bloodOxygen: return StrandPalette.metricCyan
+        case .respiratory: return StrandPalette.accent
+        case .calories: return StrandPalette.metricAmber
+        }
+    }
+
+    var summary: String {
+        switch self {
+        case .hrv:
+            return "Heart-rate variability in milliseconds. It is most useful compared against your own baseline."
+        case .restingHr:
+            return "Your lowest steady heart-rate range at rest, usually measured from overnight data."
+        case .bloodOxygen:
+            return "Estimated overnight oxygen saturation from the strap sensor when that signal is available."
+        case .respiratory:
+            return "Breaths per minute during rest or sleep. The personal trend matters more than one reading."
+        case .calories:
+            return "Active energy estimate for the day. Treat it as a trend, not a food-scale measurement."
+        }
+    }
+
+    var interpretation: String {
+        switch self {
+        case .hrv:
+            return "Higher-than-usual HRV often lines up with better recovery. Lower-than-usual HRV can follow hard training, poor sleep, alcohol, stress, or illness."
+        case .restingHr:
+            return "Lower than your norm often means you are recovering well. A sustained rise can line up with stress, illness, heat, dehydration, or heavy load."
+        case .bloodOxygen:
+            return "Most healthy overnight readings sit high, but fit and motion can affect the sensor. NOOP shows this for context, not diagnosis."
+        case .respiratory:
+            return "A stable baseline is normal. A sustained rise can be a useful early signal when viewed alongside HRV, resting HR, sleep, and how you feel."
+        case .calories:
+            return "NOOP may use Apple Health or an on-device HR-based estimate depending on what data exists. Day-to-day direction is more reliable than the exact number."
+        }
+    }
+
+    var nextStep: String {
+        switch self {
+        case .hrv:
+            return "Compare it to your recent normal and pair it with Charge before changing training."
+        case .restingHr:
+            return "If it is unusually high, look for matching signals before pushing hard."
+        case .bloodOxygen:
+            return "If readings look wrong, check strap fit and whether the night had enough clean sleep data."
+        case .respiratory:
+            return "Use repeated changes over several nights, not one isolated value."
+        case .calories:
+            return "Use it to compare similar days, workouts, or weeks rather than to balance meals exactly."
+        }
+    }
+}
+
+private struct VitalMetricInfoSheet: View {
+    let info: VitalMetricInfo
+    let onClose: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: info.symbol)
+                        .font(.title2)
+                        .foregroundStyle(info.tint)
+                        .frame(width: 34, height: 34)
+                        .background(info.tint.opacity(0.14),
+                                    in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(info.title)
+                            .font(StrandFont.title2)
+                            .foregroundStyle(StrandPalette.textPrimary)
+                        Text("How to read this metric")
+                            .font(StrandFont.footnote)
+                            .foregroundStyle(StrandPalette.textSecondary)
+                    }
+                    Spacer()
+                    Button(action: onClose) {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(StrandPalette.textTertiary)
+                            .padding(8)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Close")
+                }
+
+                NoopCard(tint: info.tint) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        explainerBlock("What it is", info.summary)
+                        explainerBlock("How to interpret it", info.interpretation)
+                        explainerBlock("Use it like this", info.nextStep)
+                    }
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: 560, alignment: .leading)
+        }
+        .background(StrandPalette.surfaceBase.ignoresSafeArea())
+    }
+
+    private func explainerBlock(_ title: String, _ body: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(StrandFont.overline)
+                .foregroundStyle(info.tint)
+            Text(body)
+                .font(StrandFont.body)
+                .foregroundStyle(StrandPalette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 
