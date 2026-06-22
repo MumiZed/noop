@@ -63,6 +63,42 @@ struct MarginalRadioDetector {
     }
 }
 
+/// Detects a strap that repeatedly bonds and then drops almost immediately with a timeout (#617).
+/// This is broader than MarginalRadioDetector: it does not try to prove the R10/R11 realtime arm caused
+/// the drop, only that the user is stuck in a rapid post-bond timeout loop and needs actionable guidance.
+struct PostBondTimeoutLoopDetector {
+    let tripThreshold: Int
+    let window: TimeInterval
+
+    private(set) var recentTimeouts: [Date] = []
+    private(set) var tripped = false
+
+    init(tripThreshold: Int = 3, window: TimeInterval = 25) {
+        self.tripThreshold = tripThreshold
+        self.window = window
+    }
+
+    mutating func connectionEnded(now: Date = Date(), wasBonded: Bool, timedOut: Bool) -> Bool {
+        guard wasBonded, timedOut else {
+            reset()
+            return false
+        }
+
+        recentTimeouts.append(now)
+        recentTimeouts.removeAll { now.timeIntervalSince($0) > window }
+        if !tripped && recentTimeouts.count >= tripThreshold {
+            tripped = true
+            return true
+        }
+        return false
+    }
+
+    mutating func reset() {
+        recentTimeouts.removeAll()
+        tripped = false
+    }
+}
+
 /// Decides when a completed sync that handed over only the strap's console/diagnostic output (no sensor
 /// records) is sustained enough to warn that the strap's clock has lost sync and it isn't banking to flash
 /// (#77 / #91 / #120). A SINGLE empty cycle is common on a perfectly healthy strap — the strap can hand
@@ -426,6 +462,10 @@ public final class BLEManager: NSObject, ObservableObject {
     /// successful connect; grows the reschedule delay so a strap that's genuinely out of range doesn't
     /// hammer Bluetooth (vs the disconnect path's flat 3s, which is fine for an already-bonded drop).
     private var failedConnectAttempts = 0
+    /// #617: a WHOOP 4 can bond successfully and then drop within a second on macOS, over and over. Track
+    /// that broader post-bond timeout loop separately from the narrower R10/R11 marginal-radio detector.
+    private var postBondTimeoutLoop = PostBondTimeoutLoopDetector()
+    private var postBondTimeoutLoopGuideActive = false
     /// Multi-WHOOP stale-pin recovery (#52). The identifier of the last peripheral that reached a GENUINE
     /// encrypted bond this run. When the pinned strap keeps refusing the bond but THIS one bonds fine, it's
     /// the live working strap the registry pin should point at. nil until any strap genuinely bonds.
@@ -2016,6 +2056,22 @@ public final class BLEManager: NSObject, ObservableObject {
         }
     }
 
+    private static func isConnectionTimeout(_ error: Error?) -> Bool {
+        guard let message = error?.localizedDescription.lowercased() else { return false }
+        return message.contains("timed out") || message.contains("timeout")
+    }
+
+    private func clearPostBondTimeoutLoopIfDataFlowing() {
+        guard postBondTimeoutLoopGuideActive || postBondTimeoutLoop.tripped || !postBondTimeoutLoop.recentTimeouts.isEmpty else {
+            return
+        }
+        postBondTimeoutLoop.reset()
+        if postBondTimeoutLoopGuideActive {
+            postBondTimeoutLoopGuideActive = false
+            state.reconnectGuide = nil
+        }
+    }
+
     /// Parse a standard BLE Heart Rate Measurement (0x2A37) via the pure StandardHeartRate parser.
     private func parseStandardHR(_ data: [UInt8]) {
         guard let m = StandardHeartRate.parse(data) else {
@@ -2112,7 +2168,9 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
         // only — BLEManager stays decoupled from the store and the connect flow below is unchanged.
         connectedPeripheralUUID = peripheral.identifier.uuidString
         state.connected = true
-        state.reconnectGuide = nil    // a connect succeeded — the stale-bond guide (if shown) is resolved
+        if !postBondTimeoutLoopGuideActive {
+            state.reconnectGuide = nil    // a connect succeeded; stale-bond guides are resolved
+        }
         lastDataAt = Date()
         log("Connected — discovering services")
         discoverPrimaryServices(on: peripheral)
@@ -2122,6 +2180,8 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
                                didDisconnectPeripheral peripheral: CBPeripheral,
                                error: Error?) {
         Task { @MainActor in await collector?.flush() }
+        let wasBondedBeforeDisconnect = state.bonded || didBond
+        let connectionTimedOut = !intentionalDisconnect && Self.isConnectionTimeout(error)
         // #80 marginal-radio detection: judge this drop BEFORE the state resets below clobber the
         // arm timestamp. A drop that is unintentional, error-bearing, and lands shortly after we armed
         // the R10/R11 burst is the marginal-radio tell. Feed the detector; if it trips, the NEXT connect
@@ -2133,6 +2193,21 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
                                          timedOut: timedOut) {
             standardHRFallback = true
             log("Marginal radio (#80): \(marginalRadio.consecutiveArmTimeouts) arm-then-timeout cycles — next connect uses standard-HR mode (0x2A37 only)")
+        }
+        if postBondTimeoutLoop.connectionEnded(wasBonded: wasBondedBeforeDisconnect,
+                                               timedOut: connectionTimedOut) {
+            postBondTimeoutLoopGuideActive = true
+            state.reconnectGuide = """
+            NOOP is connecting and bonding, but macOS is dropping the link again within a few seconds. This usually points to a stale macOS Bluetooth pairing, another device still holding the strap, or a weak Bluetooth path.
+
+            1. Keep the strap close to this Mac and charge it.
+            2. Quit the WHOOP app on every nearby phone, or turn Bluetooth off on those phones.
+            3. In macOS System Settings > Bluetooth, forget any WHOOP entry, then restart Bluetooth or reboot.
+            4. Put the strap in pairing mode and reconnect from NOOP.
+
+            If it still loops, export the strap log after this warning appears; the log now marks this rapid post-bond timeout pattern.
+            """
+            log("Post-bond timeout loop (#617): \(postBondTimeoutLoop.recentTimeouts.count) quick bonded timeout drops in \(Int(postBondTimeoutLoop.window))s; surfacing macOS Bluetooth cleanup guidance.")
         }
         state.connected = false
         state.encryptedBond = false   // cleared with didBond; next session must re-prove the bond (#69)
@@ -2630,6 +2705,7 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
         guard let data = characteristic.value else { return }
         let bytes = [UInt8](data)
         lastDataAt = Date()   // feed the liveness watchdog on every notification
+        clearPostBondTimeoutLoopIfDataFlowing()
 
         switch characteristic.uuid {
         case BLEManager.heartRateChar:

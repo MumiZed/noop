@@ -201,10 +201,9 @@ public final class LiveState: ObservableObject {
     /// the official WHOOP app. Surfaced as actionable pairing-mode guidance; cleared once the link bonds.
     @Published public var pairingHint: String? = nil
 
-    /// Set when a connect attempt fails because the strap wiped its bond ("Peer removed pairing
-    /// information") — a firmware update, or the official WHOOP app re-bonding it. macOS keeps re-presenting
-    /// the now-stale pairing key, so reconnects loop on the same error with no recovery. Carries an
-    /// actionable forget-and-re-pair guide; cleared on the next successful connect. (5/MG firmware reset, 2026-06)
+    /// Set when reconnecting needs user action: a stale pairing key ("Peer removed pairing information"),
+    /// or a rapid post-bond timeout loop where macOS connects and bonds but drops again before data flows.
+    /// Carries an actionable forget-and-re-pair / Bluetooth cleanup guide.
     @Published public var reconnectGuide: String? = nil
 
     /// Set when NOOP detects a marginal Bluetooth radio that can't sustain the WHOOP 4 R10/R11 raw realtime

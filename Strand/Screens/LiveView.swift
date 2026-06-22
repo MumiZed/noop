@@ -83,9 +83,8 @@ struct LiveView: View {
                        subtitle: "Current physiology, strap trust, and session controls in one working view.") {
             VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
                 consoleHeader
-                // Can't-connect-at-all guidance: the strap wiped its bond (firmware update / WHOOP app
-                // re-bond), so connects loop on "Peer removed pairing information". Show the re-pair steps
-                // right here instead of silently retrying. (5/MG firmware reset, 2026-06)
+                // Can't-connect-at-all guidance: stale pairing keys or rapid post-bond timeout loops.
+                // Show the recovery steps right here instead of silently retrying.
                 if let guide = live.reconnectGuide { reconnectGuideBanner(guide) }
                 // Bond-refused guidance, shown right here on Live where people actually connect (it
                 // also appears in Settings). A 5/MG strap still bonded to the WHOOP app refuses pairing
@@ -684,7 +683,7 @@ struct LiveView: View {
                 .foregroundStyle(StrandPalette.statusWarning)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text("Can't connect — your strap's pairing was reset")
+                Text("Can't keep the strap connected")
                     .font(StrandFont.subhead).foregroundStyle(StrandPalette.textPrimary)
                 Text(guide)
                     .font(StrandFont.footnote).foregroundStyle(StrandPalette.textSecondary)
