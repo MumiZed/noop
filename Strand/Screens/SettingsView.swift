@@ -1830,8 +1830,8 @@ struct SettingsView: View {
 
 // MARK: - Section card
 
-/// A grouped settings card: a "Settings" overline + icon + title header, an explanatory blurb,
-/// then content. A faint brand-green wash anchors the card to NOOP's neutral chrome.
+/// A grouped settings card: icon + title header, an explanatory blurb, then content. A faint brand-green
+/// wash anchors the card to NOOP's neutral chrome.
 private struct SettingsSection<Content: View>: View {
     let icon: String
     let title: LocalizedStringKey
@@ -1841,16 +1841,13 @@ private struct SettingsSection<Content: View>: View {
     var body: some View {
         StrandCard(padding: 20, tint: StrandPalette.accent) {
             VStack(alignment: .leading, spacing: 16) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Settings").strandOverline()
-                    HStack(spacing: 10) {
-                        Image(systemName: icon)
-                            .foregroundStyle(StrandPalette.accent)
-                            .accessibilityHidden(true)
-                        Text(title)
-                            .font(StrandFont.title2)
-                            .foregroundStyle(StrandPalette.textPrimary)
-                    }
+                HStack(spacing: 10) {
+                    Image(systemName: icon)
+                        .foregroundStyle(StrandPalette.accent)
+                        .accessibilityHidden(true)
+                    Text(title)
+                        .font(StrandFont.title2)
+                        .foregroundStyle(StrandPalette.textPrimary)
                 }
                 Text(blurb)
                     .font(StrandFont.subhead)
