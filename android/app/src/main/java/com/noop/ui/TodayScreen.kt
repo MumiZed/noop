@@ -722,7 +722,17 @@ fun TodayScreen(
             isToday = selectedDayOffset == 0,
             onScoreInfo = openGuide,
         )
-        HeartRateTrendCard(viewModel, days, selectedDay, todayDate, displayMetric, effortScale)
+        HeartRateTrendCard(
+            viewModel = viewModel,
+            days = days,
+            selectedDay = selectedDay,
+            today = todayDate,
+            displayMetric = displayMetric,
+            effortScale = effortScale,
+            lastSyncAt = live.lastSyncAt,
+            syncChunks = live.syncChunksThisSession,
+            backfilling = live.backfilling,
+        )
         TodayWorkoutsSection(footer.recentWorkouts)
         // Honest, dismissible 12-hourly donation ask — a card in the flow, never a dialog.
         DonationNudgeCard()
@@ -2212,6 +2222,31 @@ private suspend fun WhoopRepository.workoutsAllSources(from: Long, to: Long): Li
 // Mirrors the macOS TodayView.heartRateTrendSection. LineChart spaces points by index (no time axis),
 // so the buckets — being uniform 5-min means in time order — read as an even left-to-right day curve.
 
+internal data class HeartRateWindowBounds(val start: Long, val end: Long)
+
+internal fun heartRateWindowBounds(
+    day: LocalDate,
+    today: LocalDate,
+    zone: ZoneId,
+    nowSec: Long,
+): HeartRateWindowBounds {
+    val start = day.atStartOfDay(zone).toEpochSecond()
+    val nextStart = day.plusDays(1).atStartOfDay(zone).toEpochSecond()
+    val end = if (day == today) nowSec else (nextStart - 1L)
+    return HeartRateWindowBounds(start, end)
+}
+
+internal fun latestHeartRateFallbackDay(
+    latestHrTs: Long?,
+    selectedDay: LocalDate,
+    today: LocalDate,
+    zone: ZoneId,
+): LocalDate? {
+    if (selectedDay != today || latestHrTs == null) return null
+    val latestDay = Instant.ofEpochSecond(latestHrTs).atZone(zone).toLocalDate()
+    return latestDay.takeIf { it != selectedDay && !it.isAfter(today) }
+}
+
 @Composable
 private fun HeartRateTrendCard(
     viewModel: AppViewModel,
@@ -2220,29 +2255,66 @@ private fun HeartRateTrendCard(
     today: LocalDate,
     displayMetric: DailyMetric? = null,
     effortScale: EffortScale = EffortScale.HUNDRED,
+    lastSyncAt: Long? = null,
+    syncChunks: Int = 0,
+    backfilling: Boolean = false,
 ) {
     // "Today" here is the LOGICAL day (rolls at 04:00 local), so in the small hours after midnight the
     // trend keeps the evening's curve — window start at the logical day's own midnight, "since midnight"
     // subtitle, "Today" label — rather than blanking to an empty new-calendar-day axis (#144).
     var buckets by remember { mutableStateOf<List<HrBucket>>(emptyList()) }
+    var chartDay by remember { mutableStateOf(selectedDay) }
+    var showingFallback by remember { mutableStateOf(false) }
     // The night's sleep session overlapping the HR window + the day's workouts — the Overview-HR
     // marker layers (sleep band, Charge at wake, sport glyphs at HR peaks). Loaded off the main
     // thread alongside the buckets; each marker self-hides when its data is absent. (PR #285)
     var sleepToday by remember { mutableStateOf<SleepSession?>(null) }
     var workoutsToday by remember { mutableStateOf<List<WorkoutRow>>(emptyList()) }
-    // Re-load when the day list changes (a sync/import updates it), and on first composition.
-    LaunchedEffect(days, selectedDay, today) {
+    // Re-load when the day list changes (scoring/import), and also on BLE sync tokens. Raw HR samples can
+    // land without changing DailyMetric rows, so keying only on `days` left the chart empty after a
+    // successful WHOOP 4.0 history offload until another unrelated recomposition happened (#605).
+    LaunchedEffect(days, selectedDay, today, lastSyncAt, syncChunks, backfilling) {
         val zone = ZoneId.systemDefault()
-        val start = selectedDay.atStartOfDay(zone).toEpochSecond()
-        val nextStart = selectedDay.plusDays(1).atStartOfDay(zone).toEpochSecond()
         val now = System.currentTimeMillis() / 1000
-        val end = if (selectedDay == today) now else (nextStart - 1)
-        buckets = viewModel.repo.hrBuckets("my-whoop", start, end, 300L)
+        var activeDay = selectedDay
+        var window = heartRateWindowBounds(activeDay, today, zone, now)
+        var loadedBuckets = viewModel.repo.hrBuckets("my-whoop", window.start, window.end, 300L)
+        var fallback = false
+
+        // If Today is still waiting for fresh daytime offload, show the latest synced HR day instead of
+        // hiding the entire card. Past-day browsing stays exact to the selected day.
+        if (loadedBuckets.size < 2) {
+            val fallbackDay = latestHeartRateFallbackDay(
+                latestHrTs = runCatching { viewModel.repo.latestHrSampleTs("my-whoop") }.getOrNull(),
+                selectedDay = selectedDay,
+                today = today,
+                zone = zone,
+            )
+            if (fallbackDay != null) {
+                val fallbackWindow = heartRateWindowBounds(fallbackDay, today, zone, now)
+                val fallbackBuckets = viewModel.repo.hrBuckets(
+                    "my-whoop",
+                    fallbackWindow.start,
+                    fallbackWindow.end,
+                    300L,
+                )
+                if (fallbackBuckets.size >= 2) {
+                    activeDay = fallbackDay
+                    window = fallbackWindow
+                    loadedBuckets = fallbackBuckets
+                    fallback = true
+                }
+            }
+        }
+
+        chartDay = activeDay
+        showingFallback = fallback
+        buckets = loadedBuckets
         // The sleep that ended within the chart window (the night before / this morning) — anchors
         // the band + the Charge-at-wake marker. A wide lower bound catches an onset before midnight.
         sleepToday = runCatching {
-            viewModel.repo.sleepSessions("my-whoop", start - 18 * 3600L, end)
-                .filter { it.startTs <= end && it.endTs >= start }   // overlaps the window
+            viewModel.repo.sleepSessions("my-whoop", window.start - 18 * 3600L, window.end)
+                .filter { it.startTs <= window.end && it.endTs >= window.start }   // overlaps the window
                 .maxByOrNull { it.endTs }
         }.getOrNull()
         // Workouts overlapping the window — each gets a sport glyph at its in-window HR peak.
@@ -2251,8 +2323,8 @@ private fun HeartRateTrendCard(
         // "Last Workouts" feed below showed them (#34/#53). The glyph self-hides when no strap HR
         // overlaps, so an import with no matching strap curve simply draws nothing.
         workoutsToday = runCatching {
-            viewModel.repo.workoutsAllSources(start - 6 * 3600L, end)
-                .filter { it.startTs <= end && it.endTs >= start }
+            viewModel.repo.workoutsAllSources(window.start - 6 * 3600L, window.end)
+                .filter { it.startTs <= window.end && it.endTs >= window.start }
         }.getOrDefault(emptyList())
     }
     if (buckets.size < 2) return
@@ -2263,10 +2335,11 @@ private fun HeartRateTrendCard(
     val max = bpm.max().roundToInt()
     val avg = bpm.average().roundToInt()
 
-    val selectedLabel = when (selectedDay) {
-        today -> "Today"
-        today.minusDays(1) -> "Yesterday"
-        else -> selectedDay.format(DateTimeFormatter.ofPattern("d MMM", Locale.US))
+    val selectedLabel = when {
+        showingFallback -> "Latest data · ${chartDay.format(DateTimeFormatter.ofPattern("d MMM", Locale.US))}"
+        chartDay == today -> "Today"
+        chartDay == today.minusDays(1) -> "Yesterday"
+        else -> chartDay.format(DateTimeFormatter.ofPattern("d MMM", Locale.US))
     }
 
     SectionHeader("Heart Rate", overline = selectedLabel)
@@ -2276,7 +2349,9 @@ private fun HeartRateTrendCard(
             Row(verticalAlignment = Alignment.Top) {
                 Column(modifier = Modifier.weight(1f)) {
                     Overline("Beats per minute")
-                    val subtitle = if (selectedDay == today) {
+                    val subtitle = if (showingFallback) {
+                        "5-minute average | latest synced day"
+                    } else if (chartDay == today) {
                         "5-minute average | since midnight"
                     } else {
                         "5-minute average | selected day"
@@ -2336,7 +2411,7 @@ private fun HeartRateTrendCard(
                     listOf(
                         bucketToTime(0),
                         bucketToTime(buckets.size / 2),
-                        if (selectedDay == today) "Now" else bucketToTime(buckets.size - 1),
+                        if (chartDay == today) "Now" else bucketToTime(buckets.size - 1),
                     )
                 } else listOf("Start", "", "Now")
                 xLabels.forEach { lbl ->

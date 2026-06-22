@@ -1,6 +1,7 @@
 package com.noop.ui
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -85,5 +86,48 @@ class LogicalDayTest {
     fun startOfLogicalDayAnchorsToTodayMidnightAfterRollover() {
         val expected = LocalDate.of(2026, 6, 12).atStartOfDay(zone).toEpochSecond()
         assertEquals(expected, logicalDayStartEpochSecond(at(9, 0), zone))
+    }
+
+    @Test
+    fun heartRateWindow_todayEndsAtNow() {
+        val today = LocalDate.of(2026, 6, 12)
+        val now = today.atTime(14, 30).atZone(zone).toEpochSecond()
+
+        val window = heartRateWindowBounds(today, today, zone, now)
+
+        assertEquals(today.atStartOfDay(zone).toEpochSecond(), window.start)
+        assertEquals(now, window.end)
+    }
+
+    @Test
+    fun heartRateWindow_pastDayEndsAtEndOfSelectedDay() {
+        val today = LocalDate.of(2026, 6, 12)
+        val past = LocalDate.of(2026, 6, 10)
+        val now = today.atTime(14, 30).atZone(zone).toEpochSecond()
+
+        val window = heartRateWindowBounds(past, today, zone, now)
+
+        assertEquals(past.atStartOfDay(zone).toEpochSecond(), window.start)
+        assertEquals(past.plusDays(1).atStartOfDay(zone).toEpochSecond() - 1L, window.end)
+    }
+
+    @Test
+    fun latestHeartRateFallbackDay_onlyWhenTodayIsSelected() {
+        val today = LocalDate.of(2026, 6, 12)
+        val latestTs = LocalDate.of(2026, 6, 11).atTime(8, 15).atZone(zone).toEpochSecond()
+
+        assertEquals(
+            LocalDate.of(2026, 6, 11),
+            latestHeartRateFallbackDay(latestTs, selectedDay = today, today = today, zone = zone),
+        )
+    }
+
+    @Test
+    fun latestHeartRateFallbackDay_doesNotOverridePastDayBrowsing() {
+        val today = LocalDate.of(2026, 6, 12)
+        val selected = LocalDate.of(2026, 6, 10)
+        val latestTs = LocalDate.of(2026, 6, 11).atTime(8, 15).atZone(zone).toEpochSecond()
+
+        assertNull(latestHeartRateFallbackDay(latestTs, selectedDay = selected, today = today, zone = zone))
     }
 }
