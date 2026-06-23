@@ -1446,6 +1446,49 @@ struct SettingsView: View {
         SettingsSection(
             icon: "info.circle.fill",
             title: "About",
+            blurb: "Version, diagnostics, source links and legal notes live on their own page."
+        ) {
+            NavigationLink {
+                aboutPage
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "info.circle")
+                        .foregroundStyle(StrandPalette.accent)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Open About")
+                            .font(StrandFont.body)
+                            .foregroundStyle(StrandPalette.textPrimary)
+                        Text("NOOP \(AppChangelog.currentVersion), updates, diagnostics, source and disclaimers.")
+                            .font(StrandFont.footnote)
+                            .foregroundStyle(StrandPalette.textTertiary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(StrandPalette.textTertiary)
+                        .accessibilityHidden(true)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Open About")
+        }
+    }
+
+    private var aboutPage: some View {
+        ScreenScaffold(title: "About",
+                       subtitle: "Version, diagnostics, source and legal notes.") {
+            aboutDetailsCard
+        }
+    }
+
+    private var aboutDetailsCard: some View {
+        SettingsSection(
+            overline: "About",
+            icon: "info.circle.fill",
+            title: "NOOP",
             blurb: "NOOP — all your data, none of the cloud."
         ) {
             VStack(alignment: .leading, spacing: 16) {
@@ -1830,19 +1873,32 @@ struct SettingsView: View {
 
 // MARK: - Section card
 
-/// A grouped settings card: a "Settings" overline + icon + title header, an explanatory blurb,
-/// then content. A faint brand-green wash anchors the card to NOOP's neutral chrome.
+/// A grouped card with an overline + icon + title header, an explanatory blurb, then content.
+/// A faint brand-green wash anchors the card to NOOP's neutral chrome.
 private struct SettingsSection<Content: View>: View {
+    let overline: LocalizedStringKey
     let icon: String
     let title: LocalizedStringKey
     let blurb: LocalizedStringKey
     @ViewBuilder var content: () -> Content
 
+    init(overline: LocalizedStringKey = "Settings",
+         icon: String,
+         title: LocalizedStringKey,
+         blurb: LocalizedStringKey,
+         @ViewBuilder content: @escaping () -> Content) {
+        self.overline = overline
+        self.icon = icon
+        self.title = title
+        self.blurb = blurb
+        self.content = content
+    }
+
     var body: some View {
         StrandCard(padding: 20, tint: StrandPalette.accent) {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Settings").strandOverline()
+                    Text(overline).strandOverline()
                     HStack(spacing: 10) {
                         Image(systemName: icon)
                             .foregroundStyle(StrandPalette.accent)
