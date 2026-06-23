@@ -443,8 +443,8 @@ struct LiveView: View {
     }
 
     private var signalTrustSummary: String {
-        if activeConnection && live.encryptedBond { return "Encrypted stream — deep controls and history sync available." }
-        if activeConnection { return "Live heart rate is flowing; full strap controls need an encrypted bond." }
+        if activeConnection && live.encryptedBond { return "Secure paired link. Controls and history sync are available." }
+        if activeConnection { return "Live heart rate is flowing. Pair the strap to unlock controls and history sync." }
         if live.connected { return "Connected, waiting for a streaming state." }
         // The actionable "Scan and connect…" CTA now lives in `offlineConnectCallout` above the fold, so
         // this ring caption stays a calm empty-state descriptor rather than a second, competing CTA.
@@ -452,7 +452,7 @@ struct LiveView: View {
     }
 
     private var connectionModeDetail: String {
-        if activeConnection && live.encryptedBond { return "Full strap stream is active." }
+        if activeConnection && live.encryptedBond { return "Strap stream is active." }
         if activeConnection { return "Heart rate stream is active." }
         if live.connected { return "Radio connected, stream not yet trusted." }
         return "No live stream."
@@ -488,8 +488,8 @@ struct LiveView: View {
                   icon: "point.3.connected.trianglepath.dotted",
                   tint: live.rrRecent.isEmpty ? StrandPalette.textTertiary : StrandPalette.metricCyan),
             .init(title: "Connection",
-                  value: activeConnection && live.encryptedBond ? "Encrypted" : activeConnection ? "Partial" : live.connected ? "Connected" : "Offline",
-                  detail: activeConnection && live.encryptedBond ? "Controls unlocked" : "Standard HR is not a full bond",
+                  value: activeConnection && live.encryptedBond ? "Paired" : activeConnection ? "Live HR" : live.connected ? "Connected" : "Offline",
+                  detail: activeConnection && live.encryptedBond ? "Controls unlocked" : activeConnection ? "Pair to unlock controls" : "Connect a strap first",
                   icon: "lock.shield",
                   tint: connectionModeColor),
             .init(title: "History sync",
