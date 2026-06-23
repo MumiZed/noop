@@ -84,6 +84,7 @@ body:
     id: expected
     attributes:
       label: What you expected instead
+      description: If this is a sleep bug, include the exact date(s) and the sleep window NOOP should have picked, plus what it showed instead.
     validations:
       required: true
   - type: textarea
