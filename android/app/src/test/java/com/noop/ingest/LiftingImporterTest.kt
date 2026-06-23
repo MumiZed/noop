@@ -4,6 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.ZoneId
+import java.time.ZoneOffset
 
 /**
  * Pins LiftingImporter.parse: a Hevy CSV export and a Liftosaur JSON export both fold into one
@@ -13,8 +15,8 @@ import org.junit.Test
  */
 class LiftingImporterTest {
 
-    private fun hevy(csv: String) =
-        LiftingImporter.parseHevy(CsvTable.fromData(csv.trimIndent().toByteArray()))
+    private fun hevy(csv: String, zone: ZoneId = ZoneOffset.UTC) =
+        LiftingImporter.parseHevy(CsvTable.fromData(csv.trimIndent().toByteArray()), zone)
 
     private fun liftosaur(json: String) = LiftingImporter.parseLiftosaur(json.trimIndent())
 
@@ -58,6 +60,24 @@ class LiftingImporterTest {
         assertEquals(135 * 0.45359237 * 5, r.sessions[0].volumeLoadKg, 1e-4)
         assertEquals(225 * 0.45359237 * 3, r.sessions[1].volumeLoadKg, 1e-4)
         assertTrue(r.sessions[0].startTs < r.sessions[1].startTs) // oldest first
+    }
+
+    @Test
+    fun hevyNaiveTimesUseImportTimeZone() {
+        // Hevy exports local wall-clock timestamps without an offset. In AEST (+10), the reported
+        // 18:09 workout should persist as 08:09 UTC, not 18:09 UTC (#649).
+        val r = hevy(
+            """
+            title,start_time,end_time,exercise_title,set_type,weight_kg,reps
+            Evening Lift,"22 Jun 2026, 18:09","22 Jun 2026, 19:23",Squat,normal,100,5
+            """,
+            ZoneOffset.ofHours(10),
+        )
+
+        assertEquals(1, r.sessions.size)
+        assertEquals(java.time.LocalDateTime.of(2026, 6, 22, 8, 9).toEpochSecond(ZoneOffset.UTC), r.sessions[0].startTs)
+        assertEquals(java.time.LocalDateTime.of(2026, 6, 22, 9, 23).toEpochSecond(ZoneOffset.UTC), r.sessions[0].endTs)
+        assertEquals(74 * 60.0, r.sessions[0].durationS!!, 1e-9)
     }
 
     @Test

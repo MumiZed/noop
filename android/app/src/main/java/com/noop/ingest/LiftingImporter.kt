@@ -12,6 +12,7 @@ import java.io.InputStream
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -176,15 +177,15 @@ object LiftingImporter {
     }
 
     /** Parse raw bytes, auto-detecting the format. */
-    internal fun parse(data: ByteArray): Result = when (detectFormat(data)) {
-        Format.HEVY_CSV -> parseHevy(CsvTable.fromData(data))
+    internal fun parse(data: ByteArray, zone: ZoneId = ZoneId.systemDefault()): Result = when (detectFormat(data)) {
+        Format.HEVY_CSV -> parseHevy(CsvTable.fromData(data), zone)
         Format.LIFTOSAUR_JSON -> parseLiftosaur(Bom.stripString(String(Bom.stripUtf8(data), Charsets.UTF_8)))
     }
 
     // MARK: - Hevy CSV
 
     /** Parse a Hevy CSV (one row per set) into one session per workout. */
-    internal fun parseHevy(table: CsvTable): Result {
+    internal fun parseHevy(table: CsvTable, zone: ZoneId = ZoneId.systemDefault()): Result {
         // Grouped by (title, start_time); the start_time string alone is a stable key, title
         // disambiguates the rare same-second back-to-back log.
         val order = ArrayList<String>()
@@ -193,7 +194,7 @@ object LiftingImporter {
 
         for (row in table.rows) {
             val startRaw = row.cell("start_time", "start", "date")
-            val start = startRaw?.let { parseEpochSeconds(it) }
+            val start = startRaw?.let { parseEpochSeconds(it, zone) }
             if (startRaw == null || start == null) { skipped++; continue }
 
             val title = row.cell("title", "workout_name", "name")
@@ -212,7 +213,9 @@ object LiftingImporter {
 
             val key = "${title ?: ""}|$startRaw"
             val acc = byKey.getOrPut(key) { order.add(key); HevyAcc(start, title) }
-            row.cell("end_time", "end")?.let { acc.endRaw = it }
+            row.cell("end_time", "end")?.let { raw ->
+                parseEpochSeconds(raw, zone)?.let { acc.end = it }
+            }
             acc.add(exercise, setType, weightKg, reps)
         }
 
@@ -221,7 +224,7 @@ object LiftingImporter {
 
     /** Mutable per-session tally while folding Hevy set rows. */
     private class HevyAcc(val start: Long, val title: String?) {
-        var endRaw: String? = null
+        var end: Long? = null
         var volume = 0.0
         var sets = 0
         var reps = 0
@@ -246,7 +249,7 @@ object LiftingImporter {
 
         fun toSession(): Session? {
             if (sets == 0) return null
-            val end = endRaw?.let { parseEpochSeconds(it) } ?: start
+            val end = end ?: start
             return Session(
                 startTs = start,
                 endTs = if (end >= start) end else start,
@@ -393,21 +396,31 @@ object LiftingImporter {
     )
 
     /**
-     * Parse a lifting date string into UTC epoch seconds. Defers to the shared [WhoopTime] (ISO-8601
-     * with offset + "yyyy-MM-dd HH:mm:ss"), then tries Hevy's English formats at UTC (the export
-     * carries no zone, so UTC is the honest, stable choice).
+     * Parse a lifting date string into UTC epoch seconds. Hevy's CSV exports local wall-clock
+     * timestamps without an offset, so those are interpreted in [zone]. Zone-bearing ISO strings keep
+     * their own offset via [WhoopTime].
      */
-    internal fun parseEpochSeconds(raw: String): Long? {
+    internal fun parseEpochSeconds(raw: String, zone: ZoneId = ZoneId.systemDefault()): Long? {
         val t = raw.trim()
         if (t.isEmpty()) return null
-        WhoopTime.parseEpochSeconds(t, 0)?.let { return it }
+        if (hasExplicitTimeZone(t)) WhoopTime.parseEpochSeconds(t, 0)?.let { return it }
         for (fmt in HEVY_FORMATTERS) {
             runCatching {
-                return java.time.LocalDateTime.parse(t, fmt).toEpochSecond(ZoneOffset.UTC)
+                return java.time.LocalDateTime.parse(t, fmt).atZone(zone).toEpochSecond()
             }
         }
         return null
     }
+
+    private fun hasExplicitTimeZone(raw: String): Boolean {
+        val t = raw.trim()
+        if (t.uppercase().endsWith("Z")) return true
+        val tail = t.substringAfterLast(' ')
+        return OFFSET_HHMM.matches(tail.takeLast(5)) || OFFSET_HH_COLON_MM.matches(tail.takeLast(6))
+    }
+
+    private val OFFSET_HHMM = Regex("[+-]\\d{4}")
+    private val OFFSET_HH_COLON_MM = Regex("[+-]\\d{2}:\\d{2}")
 
     /** Build the result: sort sessions oldest-first and compute the day span. */
     private fun finish(sessions: List<Session>, skipped: Int): Result {

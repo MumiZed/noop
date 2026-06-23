@@ -117,9 +117,9 @@ public enum LiftingImporter {
     }
 
     /// Parse raw bytes, auto-detecting Hevy CSV vs Liftosaur JSON.
-    public static func parse(data: Data) -> LiftingImportResult {
+    public static func parse(data: Data, timeZone: TimeZone = .current) -> LiftingImportResult {
         switch detectFormat(data: data) {
-        case .hevyCsv:        return parseHevy(data: data)
+        case .hevyCsv:        return parseHevy(data: data, timeZone: timeZone)
         case .liftosaurJson:  return parseLiftosaur(data: data)
         }
     }
@@ -127,16 +127,16 @@ public enum LiftingImporter {
     // MARK: - Hevy CSV
 
     /// Parse a Hevy CSV export (one row per set) into one session per workout.
-    public static func parseHevy(data: Data) -> LiftingImportResult {
-        parseHevy(table: CSVTable(data: data))
+    public static func parseHevy(data: Data, timeZone: TimeZone = .current) -> LiftingImportResult {
+        parseHevy(table: CSVTable(data: data), timeZone: timeZone)
     }
 
     /// Parse Hevy CSV text.
-    public static func parseHevy(text: String) -> LiftingImportResult {
-        parseHevy(table: CSVTable(text: text))
+    public static func parseHevy(text: String, timeZone: TimeZone = .current) -> LiftingImportResult {
+        parseHevy(table: CSVTable(text: text), timeZone: timeZone)
     }
 
-    private static func parseHevy(table: CSVTable) -> LiftingImportResult {
+    private static func parseHevy(table: CSVTable, timeZone: TimeZone = .current) -> LiftingImportResult {
         // A Hevy row is grouped into a session by (title, start_time). The start_time string is a
         // stable grouping key on its own; title disambiguates the rare same-second back-to-back logs.
         var order: [String] = []
@@ -145,7 +145,7 @@ public enum LiftingImporter {
 
         for row in table.rows {
             let startRaw = row.cell("start_time", "start", "date")
-            guard let startRaw, let start = parseDate(startRaw) else { skipped += 1; continue }
+            guard let startRaw, let start = parseDate(startRaw, defaultTimeZone: timeZone) else { skipped += 1; continue }
 
             let title = row.cell("title", "workout_name", "name")
             let exercise = row.cell("exercise_title", "exercise_name", "exercise") ?? ""
@@ -163,7 +163,10 @@ public enum LiftingImporter {
                 byKey[key] = HevyAccumulator(start: start, title: title)
                 order.append(key)
             }
-            byKey[key]?.endRaw = row.cell("end_time", "end") ?? byKey[key]?.endRaw
+            if let endRaw = row.cell("end_time", "end"),
+               let end = parseDate(endRaw, defaultTimeZone: timeZone) {
+                byKey[key]?.end = end
+            }
             byKey[key]?.add(exercise: exercise, setType: setType, weightKg: weightKg, reps: reps)
         }
 
@@ -174,7 +177,7 @@ public enum LiftingImporter {
     private final class HevyAccumulator {
         let start: Date
         let title: String?
-        var endRaw: String?
+        var end: Date?
         var volume = 0.0
         var sets = 0
         var reps = 0
@@ -202,7 +205,7 @@ public enum LiftingImporter {
 
         var session: LiftingSession? {
             guard sets > 0 else { return nil }
-            let end = endRaw.flatMap { LiftingImporter.parseDate($0) } ?? start
+            let end = end ?? start
             return LiftingSession(
                 start: start,
                 end: end >= start ? end : start,
@@ -341,27 +344,53 @@ public enum LiftingImporter {
 
     // MARK: - Shared helpers
 
-    /// Parse a Hevy date string. Hevy exports an English `d MMM yyyy, HH:mm` form
-    /// (e.g. "12 Jun 2026, 18:30") as well as ISO; both are handled, plus the shared WHOOP parser
-    /// for `yyyy-MM-dd HH:mm:ss` and ISO-8601-with-offset.
-    static func parseDate(_ raw: String) -> Date? {
+    /// Parse a Hevy date string. Hevy exports local wall-clock timestamps with no zone (e.g.
+    /// "12 Jun 2026, 18:30"). Those must be read in the importing device's time zone; ISO strings
+    /// that carry an explicit offset keep that offset.
+    static func parseDate(_ raw: String, defaultTimeZone: TimeZone = .current) -> Date? {
         let t = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty else { return nil }
-        if let d = WhoopTime.parse(t, offsetMinutes: 0) { return d }
+        if hasExplicitTimeZone(t), let d = WhoopTime.parse(t, offsetMinutes: 0) { return d }
         for fmt in hevyFormatters {
+            fmt.timeZone = defaultTimeZone
             if let d = fmt.date(from: t) { return d }
         }
         return nil
     }
 
-    /// Hevy's localized-looking but English-only timestamp formats, parsed at UTC (the export carries
-    /// no zone, so UTC is the honest, stable choice rather than fabricating a local offset).
+    /// Detect a zone-bearing timestamp before handing it to the shared WHOOP parser. Naive Hevy
+    /// strings must not go through `WhoopTime.parse(..., offsetMinutes: 0)`, because that would pin
+    /// local wall-clock exports to UTC and shift workouts by the user's offset (#649).
+    private static func hasExplicitTimeZone(_ raw: String) -> Bool {
+        let t = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let upper = t.uppercased()
+        if upper.hasSuffix("Z") { return true }
+        let tail = t.split(separator: " ").last ?? Substring(t)
+        if tail.count >= 5 {
+            let suffix5 = tail.suffix(5)
+            if (suffix5.first == "+" || suffix5.first == "-"),
+               suffix5.dropFirst().allSatisfy(\.isNumber) {
+                return true
+            }
+        }
+        if tail.count >= 6 {
+            let suffix6 = tail.suffix(6)
+            if (suffix6.first == "+" || suffix6.first == "-"),
+               suffix6.dropFirst().dropFirst(2).first == ":",
+               suffix6.dropFirst().enumerated().allSatisfy({ idx, ch in idx == 2 ? ch == ":" : ch.isNumber }) {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// Hevy's localized-looking but English-only timestamp formats. The caller sets `timeZone` before
+    /// each parse so naive Hevy wall-clock exports land on the user's actual local workout time.
     private static let hevyFormatters: [DateFormatter] = {
         ["d MMM yyyy, HH:mm", "yyyy-MM-dd HH:mm:ss", "yyyy/MM/dd HH:mm:ss", "MM/dd/yyyy HH:mm:ss"].map { pattern in
             let f = DateFormatter()
             f.locale = Locale(identifier: "en_US_POSIX")
             f.calendar = Calendar(identifier: .gregorian)
-            f.timeZone = TimeZone(identifier: "UTC")
             f.dateFormat = pattern
             f.isLenient = false
             return f

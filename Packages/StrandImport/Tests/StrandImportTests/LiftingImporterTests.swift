@@ -48,6 +48,22 @@ final class LiftingImporterTests: XCTestCase {
         XCTAssertLessThan(r.sessions[0].start, r.sessions[1].start)
     }
 
+    func testHevyNaiveTimesUseImportTimeZone() {
+        // Hevy exports local wall-clock timestamps without an offset. In AEST (+10), the reported
+        // 18:09 workout should persist as 08:09 UTC, not 18:09 UTC (#649).
+        let aest = TimeZone(secondsFromGMT: 10 * 3600)!
+        let csv = """
+        title,start_time,end_time,exercise_title,set_type,weight_kg,reps
+        Evening Lift,"22 Jun 2026, 18:09","22 Jun 2026, 19:23",Squat,normal,100,5
+        """
+        let r = LiftingImporter.parseHevy(text: csv, timeZone: aest)
+
+        XCTAssertEqual(r.sessionCount, 1)
+        XCTAssertEqual(r.sessions[0].start, Fixtures.utc(2026, 6, 22, 8, 9, 0))
+        XCTAssertEqual(r.sessions[0].end, Fixtures.utc(2026, 6, 22, 9, 23, 0))
+        XCTAssertEqual(r.sessions[0].durationS, 74 * 60)
+    }
+
     func testHevySkipsRowsWithNoUsableDate() {
         let csv = """
         title,start_time,exercise_title,set_type,weight_kg,reps
