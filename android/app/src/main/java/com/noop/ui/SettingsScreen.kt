@@ -795,7 +795,6 @@ fun SettingsScreen(vm: AppViewModel) {
         SettingsSection(
             icon = Icons.Filled.Brightness6,
             title = "Appearance",
-            blurb = "Choose Light, Dark, or follow your system. Light keeps NOOP's gold on warm paper; Dark is the signature navy.",
         ) {
             FormRow(label = "Theme") {
                 SegmentedPillControl(

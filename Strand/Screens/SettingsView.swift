@@ -566,8 +566,7 @@ struct SettingsView: View {
     private var appearanceCard: some View {
         SettingsSection(
             icon: "circle.lefthalf.filled",
-            title: "Appearance",
-            blurb: "Choose Light, Dark, or follow your system. Light keeps NOOP's gold on warm paper; Dark is the signature navy."
+            title: "Appearance"
         ) {
             VStack(spacing: 0) {
                 FormRow(label: "Theme") {
