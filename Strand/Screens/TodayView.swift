@@ -146,6 +146,9 @@ struct TodayView: View {
     // so a 4.0 user can reach calibration from where they actually notice the "est." caption.
     @State private var showStepsCalibration = false
 
+    // #514 — the Calories tile explains active energy vs total burn without adding permanent dashboard text.
+    @State private var showCaloriesInfo = false
+
     // THE single grid definition — every tile group reuses it so margins line up. minimum 150 (not
     // 168) so two tiles reliably fit a phone's ~345pt content width; at 168 the grid sat on the
     // single-vs-two-column boundary and could collapse to one full-width column on a narrow phone.
@@ -1866,7 +1869,8 @@ struct TodayView: View {
                 caption: "active",
                 accent: StrandPalette.metricAmber,
                 sparkline: sparks["active_kcal"],
-                sparkColor: StrandPalette.metricAmber
+                sparkColor: StrandPalette.metricAmber,
+                accessory: { caloriesInfoButton }
             )
         }
     }
@@ -2059,6 +2063,39 @@ struct TodayView: View {
         .buttonStyle(.plain)
         .accessibilityLabel("Calibrate steps estimate")
         .help("Calibrate the steps estimate")
+    }
+
+    private var caloriesInfoButton: some View {
+        Button {
+            showCaloriesInfo = true
+        } label: {
+            Image(systemName: "info.circle")
+                .font(.system(size: 12, weight: .regular))
+                .foregroundStyle(StrandPalette.textTertiary)
+                .padding(8)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("How calories are shown")
+        .help("How calories are shown")
+        .popover(isPresented: $showCaloriesInfo, arrowEdge: .top) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Active calories")
+                    .font(StrandFont.headline)
+                    .foregroundStyle(StrandPalette.textPrimary)
+                Text("This tile shows active energy, not total daily burn. It reads imported active-energy data when available, then falls back to the recent active-kcal history.")
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Profile settings help NOOP estimate calories on strap-derived workout and activity paths, so keep age, sex, height and weight current.")
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(16)
+            .frame(width: 300, alignment: .leading)
+            .background(StrandPalette.surfaceRaised)
+        }
     }
 
     /// #589 — true once the WHOOP-4.0 steps-ESTIMATE pipeline has run for this user, i.e. the
