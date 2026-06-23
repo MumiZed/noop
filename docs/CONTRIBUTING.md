@@ -61,9 +61,10 @@ A few principles run through the whole codebase. Internalize them before opening
 
 The codebase is split into reusable, cross-platform Swift packages plus a thin platform-specific app
 layer. The **macOS app is the reference implementation**; **Android ships as a full app** under
-`android/`, and **iOS was folded into `main` in v1.94** and is a **build-from-source-only target**
-(`NOOPiOS` / `NOOPiOSWidgets`) — no App Store/TestFlight, to keep the project anonymous (see
-[`IOS.md`](IOS.md)). All reuse the same packages where they can.
+`android/`, and **iOS was folded into `main` in v1.94** as the `NOOPiOS` / `NOOPiOSWidgets`
+source target. Releases now also include an unsigned IPA that users sign themselves with
+AltStore/SideStore — no App Store/TestFlight, to keep the project anonymous (see [`IOS.md`](IOS.md)).
+All reuse the same packages where they can.
 
 ```
 Strand/
@@ -518,16 +519,15 @@ Contributions toward these are welcome — open an issue to coordinate first.
   on-device, and imports WHOOP / Apple Health / Health Connect. Pre-built APKs are in
   [Releases](https://github.com/NoopApp/noop/releases). Continued real-hardware testing across more devices is always welcome
   (an emulator can't reach a physical strap).
-- **iOS (build-from-source target on `main`).** iOS was folded into `main` in v1.94 as a first-class
-  build-from-source target — the `NOOPiOS` and `NOOPiOSWidgets` schemes (app target plus widgets, a
+- **iOS (source target plus unsigned IPA releases).** iOS was folded into `main` in v1.94 as a
+  first-class source target — the `NOOPiOS` and `NOOPiOSWidgets` schemes (app target plus widgets, a
   Live Activity, and HealthKit), built against current code in Xcode, with CI compiling both macOS and
-  iOS on every change. It is **build-it-yourself only, intentionally not shipped:** iOS has no
-  anonymous distribution path (the App Store and TestFlight both require a real Apple Developer
-  identity), which is at odds with NOOP staying anonymous, so there are no pre-built downloads. Every
-  package declares `.iOS(.v16)` and guards UI-framework code with `#if canImport(UIKit)/AppKit`, so
-  the shared core and analytics run unmodified — results match macOS. It is newer and less
-  battle-tested than macOS/Android (live BLE on a real iPhone isn't fully validated yet), so
-  on-hardware testing is especially welcome; [`IOS.md`](IOS.md) is the detailed guide.
+  iOS on every change. Current releases also publish an unsigned `NOOP-v<version>-ios.ipa` that users
+  sign themselves with AltStore/SideStore, preserving the anonymous no-App-Store path. Every package
+  declares `.iOS(.v16)` and guards UI-framework code with `#if canImport(UIKit)/AppKit`, so the shared
+  core and analytics run unmodified — results match macOS. It is newer and less battle-tested than
+  macOS/Android (live BLE on a real iPhone isn't fully validated yet), so on-hardware testing is
+  especially welcome; [`IOS.md`](IOS.md) is the detailed install/build guide.
 
 ### Deferred ideas
 
