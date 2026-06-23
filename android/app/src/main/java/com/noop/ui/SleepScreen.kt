@@ -321,7 +321,7 @@ fun SleepScreen(
                 source = restHeroSource(imported, days),
             )
             Spacer(Modifier.height(Metrics.selectorTopUp))
-            // SLEEP MARKS — tap to log "going to sleep" / "I'm awake" (#461, Phase 1). LOGGING ONLY:
+            // SLEEP MARKS — tap to log bedtime / wake (#461, Phase 1). LOGGING ONLY:
             // a mark is persisted to the `sleep_mark` series + the shareable strap log; it never
             // changes the detected sleep. Mirrors macOS SleepView.sleepMarkCard.
             SleepMarkCard(
@@ -415,7 +415,7 @@ fun SleepScreen(
     }
 }
 
-// MARK: - 0b. SLEEP MARKS — tap to log "going to sleep" / "I'm awake" (#461, Phase 1)
+// MARK: - 0b. SLEEP MARKS — tap to log bedtime / wake (#461, Phase 1)
 //
 // A compact additive card with two buttons. Tapping reports the chosen mark up to [onMark], which the
 // screen persists to the `sleep_mark` metric series AND appends to the shareable strap log, then
@@ -430,7 +430,7 @@ private fun SleepMarkCard(onMark: (SleepMarkType) -> Unit) {
         NoopCard(tint = Palette.restColor) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    "Tap when you're heading to bed or when you wake. Each tap is logged with the time — it doesn't change tonight's detected sleep.",
+                    "Timestamp bedtime or wake-up for later calibration. Marks do not change tonight's detected sleep.",
                     style = NoopType.footnote,
                     color = Palette.textTertiary,
                 )
@@ -445,7 +445,7 @@ private fun SleepMarkCard(onMark: (SleepMarkType) -> Unit) {
                     ) {
                         Icon(Icons.Filled.Bedtime, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Going to sleep", style = NoopType.subhead)
+                        Text("Bedtime", style = NoopType.subhead)
                     }
                     Button(
                         onClick = { onMark(SleepMarkType.WAKE) },
@@ -457,7 +457,7 @@ private fun SleepMarkCard(onMark: (SleepMarkType) -> Unit) {
                     ) {
                         Icon(Icons.Filled.WbSunny, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("I'm awake", style = NoopType.subhead)
+                        Text("Wake", style = NoopType.subhead)
                     }
                 }
             }

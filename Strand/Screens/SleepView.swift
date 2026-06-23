@@ -303,7 +303,7 @@ struct SleepView: View {
         return repo.importedSleep[wakeDay] != nil ? "Whoop" : "On-device"
     }
 
-    // MARK: - 0b. SLEEP MARKS — tap to log "going to sleep" / "I'm awake" (#461, Phase 1)
+    // MARK: - 0b. SLEEP MARKS — tap to log bedtime / wake (#461, Phase 1)
 
     /// A compact additive card with two buttons. Tapping logs a timestamped sleep-mark — persisted to
     /// the `sleep_mark` metric series AND appended to the shareable strap log — then confirms with a
@@ -315,20 +315,20 @@ struct SleepView: View {
             SectionHeader("Sleep marks", overline: "Tap to log", trailing: "Phase 1")
             NoopCard(tint: StrandPalette.restColor) {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Tap when you're heading to bed or when you wake. Each tap is logged with the time — it doesn't change tonight's detected sleep.")
+                    Text("Timestamp bedtime or wake-up for later calibration. Marks do not change tonight's detected sleep.")
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: NoopMetrics.gap) {
                         Button { logMark(.bedtime) } label: {
-                            Label("Going to sleep", systemImage: "moon.zzz.fill")
+                            Label("Bedtime", systemImage: "moon.zzz.fill")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.noopSecondary)
                         .accessibilityLabel("Log going to sleep")
 
                         Button { logMark(.wake) } label: {
-                            Label("I'm awake", systemImage: "sun.max.fill")
+                            Label("Wake", systemImage: "sun.max.fill")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.noopSecondary)
