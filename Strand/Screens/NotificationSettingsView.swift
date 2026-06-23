@@ -288,15 +288,18 @@ private struct AlertSection<Content: View>: View {
     let icon: String
     let title: String
     var blurb: String? = nil
-    /// The section overline ("Alerts" by default). Lets a section group itself in the Bevel idiom.
-    var overline: String = "Alerts"
+    /// Optional section overline. Most notification cards already have clear titles, so the default
+    /// stays empty to avoid repeated "Alerts / Wrist alerts" headings on mobile.
+    var overline: String? = nil
     @ViewBuilder var content: () -> Content
 
     var body: some View {
         StrandCard(padding: 20, tint: StrandPalette.accent) {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(overline)").strandOverline()
+                    if let overline {
+                        Text(overline).strandOverline()
+                    }
                     HStack(spacing: 10) {
                         Image(systemName: icon)
                             .foregroundStyle(StrandPalette.accent)
