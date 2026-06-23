@@ -1834,14 +1834,15 @@ struct TodayView: View {
             // pipeline has run, so there's calibration state recorded) explain WHY rather than a bare "—",
             // and still expose the ⚙︎ so the user can reach the sheet to set a manual coefficient.
             let needsCalibration = realSteps == nil && estSteps == nil && stepsPipelineActive
+            let blankStepsCaption = selectedDayOffset == 0 ? "Building, moves as you do" : "today"
             StatTile(
                 label: "Steps",
                 value: realSteps ?? estSteps.map { intString(Double($0)) } ?? "—",
                 // An estimated day reads "est."; a not-yet-calibrated day says how many more phone-counted
-                // days are needed (so a blank tile is never silently unexplained).
+                // days are needed; today's fully blank state explains that steps are still building.
                 caption: realSteps != nil ? "today"
                     : (estSteps != nil ? "est."
-                       : (needsCalibration ? stepsCalibrationCaption : "today")),
+                       : (needsCalibration ? stepsCalibrationCaption : blankStepsCaption)),
                 accent: (realSteps != nil || estSteps != nil) ? StrandPalette.metricCyan : StrandPalette.textPrimary,
                 sparkline: sparks["steps"],
                 sparkColor: StrandPalette.metricCyan,
