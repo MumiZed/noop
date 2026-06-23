@@ -27,6 +27,7 @@ non-negotiable (especially on the Bluetooth path).
 - [How to add things safely](#how-to-add-things-safely)
   - [Add a new metric](#add-a-new-metric)
   - [Add a new screen](#add-a-new-screen)
+  - [Add or improve a translation](#add-or-improve-a-translation)
   - [Add a new BLE command](#add-a-new-ble-command)
   - [Add a database column or table](#add-a-database-column-or-table)
 - [Tests & fixtures](#tests--fixtures)
@@ -418,6 +419,30 @@ to the Explore / Compare / tile UI. The catalog is the contract.
 4. **Optional features default OFF.** Anything that takes a Mac action, fires a notification, or
    automates behavior is opt-in and toggleable, matching the existing Automations/Notifications
    screens.
+
+### Add or improve a translation
+
+NOOP's source language is English (`project.yml` sets `developmentLanguage: en`) and Apple-platform
+translations live in `Strand/Resources/Localizable.xcstrings`. German and Russian already use this
+catalog; new languages, including Spanish (#523), should extend the same file rather than creating a
+parallel localization system.
+
+1. **Start from the String Catalog.** Add the new language in Xcode's String Catalog editor when
+   possible, or edit `Strand/Resources/Localizable.xcstrings` with a JSON-aware editor if you are
+   working outside Xcode. Keep the `"en"` source entries intact.
+2. **Translate UI meaning, not word-for-word placeholders.** Preserve all format specifiers exactly
+   (`%@`, `%lld`, `%d`, `%.0f`, etc.) and keep medical/wellness disclaimers cautious. Do not turn
+   "estimate", "approximate", or "not medical advice" into stronger health claims.
+3. **Keep each PR reviewable.** A first Spanish pass can cover common navigation, buttons, empty
+   states, and recurring metric labels; follow-up PRs can fill deep screens. Avoid mixing translation
+   work with unrelated UI, BLE, analytics, or Android changes.
+4. **Check generated files.** Do not commit `Strand.xcodeproj/`. If Xcode updates only the String
+   Catalog, commit that catalog. If a new source file is added separately, update `project.yml` as
+   usual and leave the generated project out of git.
+5. **Verify in context.** Build the app in the target language when you can and check compact
+   surfaces: tab labels, `StatTile`s, widgets, notification copy, and chart legends. Long translated
+   strings should wrap naturally or use existing `StrandDesign` text patterns; do not hard-code
+   one-off font sizes to make a translation fit.
 
 ### Add a new BLE command
 
