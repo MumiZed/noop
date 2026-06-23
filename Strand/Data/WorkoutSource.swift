@@ -46,11 +46,12 @@ enum WorkoutSource: Equatable {
     /// unbreakable word and truncates badly — split it into words on the lower→Upper boundary so it
     /// renders "Traditional Strength Training". Already-spaced labels (manual/edited) pass through. (#175)
     static func displaySport(_ sport: String) -> String {
-        if sport == "detected" { return "Activity" }
-        if sport.isEmpty || sport.contains(" ") { return sport }
+        let trimmed = sport.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.caseInsensitiveCompare("detected") == .orderedSame { return "Activity" }
+        if trimmed.isEmpty || trimmed.contains(" ") { return trimmed }
         var out = ""
         var prev: Character?
-        for ch in sport {
+        for ch in trimmed {
             if let p = prev, ch.isUppercase, !p.isUppercase { out.append(" ") }
             out.append(ch)
             prev = ch

@@ -38,7 +38,9 @@ final class WorkoutSourceTests: XCTestCase {
 
     func testDisplaySportRenamesDetectedToken() {
         XCTAssertEqual(WorkoutSource.displaySport("detected"), "Activity")
+        XCTAssertEqual(WorkoutSource.displaySport(" Detected "), "Activity")
         XCTAssertEqual(WorkoutSource.displaySport("Running"), "Running")
+        XCTAssertEqual(WorkoutSource.displaySport(" Running "), "Running")
     }
 
     // MARK: - dismissed spans (durable #107 filter)
