@@ -58,6 +58,14 @@ struct LiveView: View {
         return HRZones.zones(maxHR: Double(model.profile.hrMax)).zoneNumber(forBPM: Double(bpm))
     }
 
+    /// Zone 5 entry threshold for the read-only Max HR / Top zone explainer.
+    private var zone5Bpm: Int {
+        let lower = HRZones.zones(maxHR: Double(model.profile.hrMax))
+            .zones.first(where: { $0.number == 5 })?
+            .lower ?? 0
+        return Int(lower.rounded())
+    }
+
     /// The focal HR ring / numeral colour: the live HR-zone hue when streaming, the Effort world
     /// otherwise — so the console reads in the Effort (amber) world like every workouts/live surface.
     private var hrTint: Color {
@@ -98,6 +106,7 @@ struct LiveView: View {
                 // which the wide layout already renders in `controls`.
                 if !live.connected { offlineConnectCallout }
                 bodyConsole
+                maxHrZoneCard
                 // Low-bandwidth fallback note (#80): the radio couldn't sustain the WHOOP 4 R10/R11 raw
                 // realtime burst, so live HR is riding the standard BLE Heart-Rate profile instead. Live HR
                 // still works — this is informational, not an error — so it sits right under the readout in
@@ -275,6 +284,52 @@ struct LiveView: View {
             ScenicHeroBackground(domain: .effort)
                 .clipShape(RoundedRectangle(cornerRadius: NoopMetrics.cardRadius, style: .continuous))
         }
+    }
+
+    private var maxHrZoneCard: some View {
+        let threshold = zone5Bpm
+        let coachingOn = model.behavior.zoneCoaching
+        return NoopCard {
+            VStack(alignment: .leading, spacing: NoopMetrics.gap) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: NoopMetrics.gap) {
+                        zoneStat(label: "Max HR", value: "\(model.profile.hrMax) bpm",
+                                 tint: StrandPalette.textPrimary)
+                        zoneStat(label: "Top zone", value: ">= \(threshold) bpm",
+                                 tint: coachingOn ? StrandPalette.accent : StrandPalette.textTertiary)
+                    }
+                    VStack(alignment: .leading, spacing: NoopMetrics.gap) {
+                        zoneStat(label: "Max HR", value: "\(model.profile.hrMax) bpm",
+                                 tint: StrandPalette.textPrimary)
+                        zoneStat(label: "Top zone", value: ">= \(threshold) bpm",
+                                 tint: coachingOn ? StrandPalette.accent : StrandPalette.textTertiary)
+                    }
+                }
+                Text(coachingOn
+                     ? "Strap buzzes when you climb into Zone 5 (>= \(threshold) bpm). Manage it in Automations > Haptic coaching."
+                     : "Turn on HR-zone coaching in Automations for a wrist buzz when you reach Zone 5 (>= \(threshold) bpm).")
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func zoneStat(label: String, value: String, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label.uppercased())
+                .font(StrandFont.overline)
+                .tracking(StrandFont.overlineTracking)
+                .foregroundStyle(StrandPalette.textSecondary)
+            Text(value)
+                .font(StrandFont.headline)
+                .foregroundStyle(tint)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(label): \(value)")
     }
 
     private var heartReadout: some View {
