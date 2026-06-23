@@ -153,9 +153,16 @@ class TodayMetricTilesTest {
     }
 
     @Test
-    fun buildingHint_bloodOxygen_today_buildsLikeTheOtherOvernightVitals() {
-        // H10: the overnight SpO₂ fills in from sleep, like Rest.
-        assertEquals("Building, wear it tonight", buildingHint(KeyMetric.BLOOD_OXYGEN, isToday = true))
+    fun buildingHint_overnightVitals_today_buildLikeRest() {
+        // H10: overnight vitals fill in from sleep, like Rest.
+        for (m in listOf(
+            KeyMetric.HRV,
+            KeyMetric.RESTING_HR,
+            KeyMetric.BLOOD_OXYGEN,
+            KeyMetric.RESPIRATORY,
+        )) {
+            assertEquals("Building, wear it tonight", buildingHint(m, isToday = true))
+        }
     }
 
     @Test
@@ -167,15 +174,22 @@ class TodayMetricTilesTest {
     @Test
     fun buildingHint_h10Metrics_pastDay_isNull_soAnUnscoredOldDayStaysABareDash() {
         // Honesty: a navigated past day with no value is missing data, not mid-calibration.
-        for (m in listOf(KeyMetric.CHARGE, KeyMetric.BLOOD_OXYGEN, KeyMetric.STEPS)) {
+        for (m in listOf(
+            KeyMetric.CHARGE,
+            KeyMetric.HRV,
+            KeyMetric.RESTING_HR,
+            KeyMetric.BLOOD_OXYGEN,
+            KeyMetric.RESPIRATORY,
+            KeyMetric.STEPS,
+        )) {
             assertNull(buildingHint(m, isToday = false))
         }
     }
 
     @Test
     fun buildingHint_stillNull_forMetricsWithNoHonestColdStartCopy() {
-        // HRV / Resting HR / Respiratory / Weight / Calories carry their own treatment; no generic hint.
-        for (m in listOf(KeyMetric.HRV, KeyMetric.RESTING_HR, KeyMetric.RESPIRATORY, KeyMetric.WEIGHT, KeyMetric.CALORIES)) {
+        // Weight / Calories carry their own treatment; no generic hint.
+        for (m in listOf(KeyMetric.WEIGHT, KeyMetric.CALORIES)) {
             assertNull(buildingHint(m, isToday = true))
         }
     }
@@ -183,7 +197,16 @@ class TodayMetricTilesTest {
     @Test
     fun buildingHint_copy_hasNoEmDash() {
         // House style: user-facing strings carry no em-dashes (the #1 AI tell).
-        for (m in listOf(KeyMetric.REST, KeyMetric.EFFORT, KeyMetric.CHARGE, KeyMetric.BLOOD_OXYGEN, KeyMetric.STEPS)) {
+        for (m in listOf(
+            KeyMetric.REST,
+            KeyMetric.EFFORT,
+            KeyMetric.CHARGE,
+            KeyMetric.HRV,
+            KeyMetric.RESTING_HR,
+            KeyMetric.BLOOD_OXYGEN,
+            KeyMetric.RESPIRATORY,
+            KeyMetric.STEPS,
+        )) {
             val hint = buildingHint(m, isToday = true)!!
             assert(!hint.contains('—')) { "buildingHint($m) must not contain an em-dash: $hint" }
         }

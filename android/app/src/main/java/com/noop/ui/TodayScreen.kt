@@ -2076,7 +2076,8 @@ private fun MetricGrid(
                 modifier = m,
                 label = "HRV",
                 value = carried?.let { "${it.roundToInt()}" } ?: NO_DATA,
-                caption = if (today != null) "ms" else carried?.let { carriedVitalCaption },
+                caption = if (today != null) "ms" else (carried?.let { carriedVitalCaption }
+                    ?: buildingHint(KeyMetric.HRV, isToday)),
                 accent = carried?.let { Palette.metricPurple } ?: Palette.textTertiary,
                 spark = w.hrv,
                 sparkColor = Palette.metricPurple,
@@ -2089,7 +2090,8 @@ private fun MetricGrid(
                 modifier = m,
                 label = "Resting HR",
                 value = carried?.toString() ?: NO_DATA,
-                caption = if (today != null) "bpm" else carried?.let { carriedVitalCaption },
+                caption = if (today != null) "bpm" else (carried?.let { carriedVitalCaption }
+                    ?: buildingHint(KeyMetric.RESTING_HR, isToday)),
                 accent = carried?.let { Palette.metricRose } ?: Palette.textTertiary,
                 spark = w.rhr,
                 sparkColor = Palette.metricRose,
@@ -2118,7 +2120,8 @@ private fun MetricGrid(
                 modifier = m,
                 label = "Respiratory",
                 value = carried?.let { String.format(Locale.US, "%.1f", it) } ?: NO_DATA,
-                caption = if (today != null) "rpm" else carried?.let { carriedVitalCaption },
+                caption = if (today != null) "rpm" else (carried?.let { carriedVitalCaption }
+                    ?: buildingHint(KeyMetric.RESPIRATORY, isToday)),
                 accent = carried?.let { Palette.accent } ?: Palette.textTertiary,
                 spark = w.resp,
                 sparkColor = Palette.accent,
@@ -3120,8 +3123,9 @@ internal fun restStageLowConfidence(d: DailyMetric?): Boolean {
 /**
  * Short "it's coming, not broken" caption for an unscored tile on TODAY only (#527, extended for H10).
  * Rest fills in after a night's sleep; Effort fills in once cardio load is logged; the overnight vitals
- * (Blood Oxygen) and the on-device Steps fill in over the next few nights / today's wear; Charge needs a
- * few nights to learn your baseline. Returns null off-today so a navigated PAST day with no score
+ * (HRV, Resting HR, Blood Oxygen, Respiratory) and the on-device Steps fill in over the next few
+ * nights / today's wear; Charge needs a few nights to learn your baseline. Returns null off-today
+ * so a navigated PAST day with no score
  * honestly stays a bare dash (missing data, not mid-calibration) — mirrors the recoveryCalibration
  * today-only rule the Charge tile uses. Each call site only reaches here when the value is genuinely
  * absent, so the hint never overwrites a real reading. No em-dashes (house style). Pure + unit-tested.
@@ -3135,8 +3139,11 @@ internal fun buildingHint(metric: KeyMetric, isToday: Boolean): String? {
         // needed rather than a bare "No Data". (The "Calibrating N of 4" copy still owns the calibrating
         // case at the call site; this only shows once there's genuinely nothing.)
         KeyMetric.CHARGE -> "Building, wear it tonight"
-        // H10: the overnight blood-oxygen reading builds from sleep, like the other in-sleep vitals.
+        // H10: overnight vitals build from sleep, like Rest.
+        KeyMetric.HRV -> "Building, wear it tonight"
+        KeyMetric.RESTING_HR -> "Building, wear it tonight"
         KeyMetric.BLOOD_OXYGEN -> "Building, wear it tonight"
+        KeyMetric.RESPIRATORY -> "Building, wear it tonight"
         // H10: on-device steps fill in across today as you move (5/MG counter / imported HC).
         KeyMetric.STEPS -> "Building, moves as you do"
         else -> null
