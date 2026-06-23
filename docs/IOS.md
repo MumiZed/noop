@@ -35,6 +35,8 @@ releases then show up (and re-sign) automatically:
 > JSON"** when you add the source, you've pasted a normal web page URL (which returns HTML) instead of
 > the raw file — use the `raw.githubusercontent.com` URL above. (It's also mirrored at
 > `https://noop.fans/NoopApp/noop/raw/branch/main/altstore-source.json`.)
+> `https://noop.fans/explore/repos` is only a browseable repo catalog; do **not** paste that page into
+> AltStore/SideStore as a source.
 
 - **AltStore:** open AltStore → **Browse** tab → tap **＋** (top-left) → paste the URL → **Add Source**.
   NOOP appears under the source; tap **Free** / **Get** to install. From then on it updates itself on
