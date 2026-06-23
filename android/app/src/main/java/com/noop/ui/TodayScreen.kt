@@ -2332,13 +2332,14 @@ private fun HeartRateTrendCard(
                     val b = buckets.getOrNull(idx) ?: buckets.last()
                     Instant.ofEpochSecond(b.bucket).atZone(zone).format(hhmm)
                 }
+                val endLabel = if (selectedDay == today) "Now" else bucketToTime(buckets.lastIndex)
                 val xLabels = if (buckets.size >= 3) {
                     listOf(
                         bucketToTime(0),
                         bucketToTime(buckets.size / 2),
-                        if (selectedDay == today) "Now" else bucketToTime(buckets.size - 1),
+                        endLabel,
                     )
-                } else listOf("Start", "", "Now")
+                } else listOf(bucketToTime(0), "", endLabel)
                 xLabels.forEach { lbl ->
                     Text(lbl, style = NoopType.footnote, color = Palette.textTertiary, modifier = Modifier.weight(1f))
                 }
