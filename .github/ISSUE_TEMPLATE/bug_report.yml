@@ -65,12 +65,14 @@ body:
     attributes:
       label: Where the data is coming from
       multiple: true
-      description: Tick all that apply.
+      description: Tick all that apply, including any local import file involved.
       options:
         - Live Bluetooth (strap connected)
         - WHOOP CSV export import
         - Apple Health import
         - Health Connect import
+        - Lifting log import (Hevy / Liftosaur)
+        - Nutrition CSV import
     validations:
       required: true
   - type: textarea
