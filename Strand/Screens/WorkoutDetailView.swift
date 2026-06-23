@@ -313,15 +313,21 @@ struct WorkoutDetailView: View {
                                 zoneStat(i + 1, minutes: z[i], total: total)
                             }
                         }
-                        Text(zonesFromImport
-                             ? "WHOOP's imported per-zone split for this session."
-                             : "Time in each %HRmax zone, derived from the strap's heart rate over this window — approximate.")
+                        Text(zoneExplanation)
                             .font(StrandFont.footnote)
                             .foregroundStyle(StrandPalette.textTertiary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
         }
+    }
+
+    private var zoneExplanation: String {
+        if zonesFromImport {
+            return "Z1-Z5 are rising heart-rate intensity bands. This split is imported from WHOOP for this session."
+        }
+        return "Z1-Z5 are rising heart-rate intensity bands. This split is derived from strap HR using max HR \(profile.hrMax) bpm, so treat it as approximate."
     }
 
     private func zoneStat(_ zone: Int, minutes: Double, total: Double) -> some View {
