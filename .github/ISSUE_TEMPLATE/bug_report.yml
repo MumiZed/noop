@@ -48,6 +48,12 @@ body:
       description: e.g. macOS 14.5 · Android 15 · iOS 18.5
     validations:
       required: true
+  - type: input
+    id: timezone
+    attributes:
+      label: Local timezone
+      description: Needed for date, sleep-window, workout-time, and import timestamp bugs.
+      placeholder: "Europe/Berlin, UTC+2, or the timezone shown by the source app"
   - type: dropdown
     id: strap
     attributes:
@@ -73,6 +79,17 @@ body:
         - Health Connect import
     validations:
       required: true
+  - type: textarea
+    id: import_context
+    attributes:
+      label: Import/export context, if relevant
+      description: |
+        For import or timestamp bugs, include the source export date, the affected day/time as shown in the source app, and whether the file came from WHOOP, Apple Health, Health Connect, or another device.
+      placeholder: |
+        Source app/export:
+        Export created:
+        Affected day/time in source app:
+        Affected day/time in NOOP:
   - type: textarea
     id: what_happens
     attributes:
