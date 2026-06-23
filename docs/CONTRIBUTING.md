@@ -149,6 +149,17 @@ pairing, re-importing into the on-device DB).
 The packages themselves only need a Swift toolchain — they build and test with plain `swift build` /
 `swift test`, no Xcode project required.
 
+### Windows contributors
+
+Windows is useful for preparing docs, Kotlin/Gradle changes, issue-template fixes, and small Swift
+source patches that CI can compile later. If you have a compatible Swift toolchain, prefer package
+work under `Packages/` because those targets are pure and do not need an Xcode project.
+
+Do not treat Windows as proof that the Apple app targets are visually correct: `NOOPiOS`,
+`NOOPiOSWidgets`, WidgetKit, Live Activities, HealthKit, and the macOS app still need Xcode/CI or
+real Apple hardware for final verification. Never generate or commit `Strand.xcodeproj/`,
+DerivedData, `.build/`, `local.properties`, or signing material just to make a Windows checkout pass.
+
 ### Per-package iteration (fastest loop)
 
 Most contributions live inside one package. Build and test it in isolation — it's far faster than

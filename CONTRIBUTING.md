@@ -22,6 +22,12 @@ The codebase is reusable Swift packages (`Packages/`) plus a thin macOS app
 (`Strand/`) and a full Android app (`android/`). The fastest feedback loop is the
 packages — they build and test on their own, no Xcode project and no strap needed.
 
+On Windows, keep changes reviewable by sticking to source edits, docs, Kotlin/Gradle
+work, and pure Swift-package logic where you have a Swift toolchain. macOS/iOS app
+builds, WidgetKit/Live Activity visuals, and anything that needs Xcode or a real
+Apple device must be verified by CI or by a contributor on macOS. Do not generate
+or commit `Strand.xcodeproj/` from Windows.
+
 ### Swift packages
 
 ```bash
