@@ -262,7 +262,7 @@ struct SleepView: View {
                         .padding(.vertical, 18)
                         .accessibilityElement(children: .combine)
                     }
-                    SourceBadge(score != nil ? sleepScoreSource(model) : "On-device", tint: StrandPalette.restColor)
+                    SourceBadge("\(nightSource(model.night))", tint: StrandPalette.restColor)
                 }
                 .padding(20)
                 .frame(maxWidth: .infinity)
@@ -278,15 +278,6 @@ struct SleepView: View {
         case ..<85:  return "Good"
         default:     return "Optimal"
         }
-    }
-
-    /// Whether the night's sleep-performance score is WHOOP's own imported figure or NOOP's
-    /// on-device approximation — so the hero is honest about provenance, like Today's badges.
-    private func sleepScoreSource(_ model: SleepModel) -> LocalizedStringKey {
-        if let lastDay = repo.days.last?.day, repo.importedSleep[lastDay]?.performancePct != nil {
-            return "Whoop"
-        }
-        return "On-device"
     }
 
     // MARK: - Provenance for the displayed night (COMPONENT 4, spec 2026-06-20)
