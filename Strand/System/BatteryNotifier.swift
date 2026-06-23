@@ -25,18 +25,19 @@ enum BatteryNotifier {
                              charging: Bool?,
                              lowAlerted: Bool,
                              fullAlerted: Bool)
-            -> (fireLow: Bool, fireFull: Bool, newLowAlerted: Bool, newFullAlerted: Bool) {
+            -> (fireLow: Bool, fireFull: Bool, clearFull: Bool, newLowAlerted: Bool, newFullAlerted: Bool) {
             var low = lowAlerted
             var full = fullAlerted
             // Re-arm (hysteresis) so jitter near a threshold can't re-fire.
             if charging == true || pct >= lowRearmAbove { low = false }
+            let clearFull = fullAlerted && pct < fullThreshold
             if pct < fullThreshold { full = false }
             // Fire at most once per genuine crossing.
             let fireLow = !low && pct <= lowThreshold && charging != true
             let fireFull = !full && pct >= fullThreshold
             if fireLow { low = true }
             if fireFull { full = true }
-            return (fireLow, fireFull, low, full)
+            return (fireLow, fireFull, clearFull, low, full)
         }
     }
 
@@ -63,6 +64,9 @@ enum BatteryNotifier {
         // authorization or delivery — the in-app battery surfaces stay the live view either way.
         d.set(result.newLowAlerted, forKey: lowAlertedKey)
         d.set(result.newFullAlerted, forKey: fullAlertedKey)
+        if result.clearFull {
+            clear(identifier: "battery-full")
+        }
         if result.fireLow {
             post(identifier: "battery-low",
                  title: "Low battery",
@@ -88,5 +92,11 @@ enum BatteryNotifier {
             center.add(UNNotificationRequest(identifier: identifier,
                                              content: content, trigger: nil))
         }
+    }
+
+    private static func clear(identifier: String) {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [identifier])
+        center.removeDeliveredNotifications(withIdentifiers: [identifier])
     }
 }

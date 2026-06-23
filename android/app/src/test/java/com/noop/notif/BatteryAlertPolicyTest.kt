@@ -90,7 +90,11 @@ class BatteryAlertPolicyTest {
         // Drop below 100 → re-arms.
         val dropped = BatteryAlertPolicy.evaluate(pct = 97, charging = null, lowAlerted = false, fullAlerted = true)
         assertFalse(dropped.fireFull)
+        assertTrue(dropped.clearFull)
         assertFalse(dropped.newFullAlerted)
+        // Already cleared / never shown → no redundant notification removal.
+        val stillBelow = BatteryAlertPolicy.evaluate(pct = 96, charging = null, lowAlerted = false, fullAlerted = dropped.newFullAlerted)
+        assertFalse(stillBelow.clearFull)
         // Back to 100 → fires again.
         val refired = BatteryAlertPolicy.evaluate(pct = 100, charging = null, lowAlerted = false, fullAlerted = dropped.newFullAlerted)
         assertTrue(refired.fireFull)

@@ -81,7 +81,12 @@ final class BatteryAlertPolicyTests: XCTestCase {
         // Drop below 100 — re-arms the full flag, no fire.
         let drop = Policy.evaluate(pct: 96, charging: nil, lowAlerted: hold.newLowAlerted, fullAlerted: hold.newFullAlerted)
         XCTAssertFalse(drop.fireFull)
+        XCTAssertTrue(drop.clearFull)
         XCTAssertFalse(drop.newFullAlerted)
+
+        // Already cleared / never shown: no redundant notification removal.
+        let stillBelow = Policy.evaluate(pct: 95, charging: nil, lowAlerted: drop.newLowAlerted, fullAlerted: drop.newFullAlerted)
+        XCTAssertFalse(stillBelow.clearFull)
 
         // Back to 100 — fires again.
         let again = Policy.evaluate(pct: 100, charging: nil, lowAlerted: drop.newLowAlerted, fullAlerted: drop.newFullAlerted)

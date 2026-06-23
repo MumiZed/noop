@@ -28,6 +28,7 @@ internal object BatteryAlertPolicy {
     data class Decision(
         val fireLow: Boolean,
         val fireFull: Boolean,
+        val clearFull: Boolean,
         val newLowAlerted: Boolean,
         val newFullAlerted: Boolean,
     )
@@ -43,13 +44,14 @@ internal object BatteryAlertPolicy {
         var full = fullAlerted
         // Re-arm (hysteresis) so jitter near a threshold can't re-fire.
         if (charging == true || pct >= LOW_REARM_ABOVE) low = false
+        val clearFull = fullAlerted && pct < FULL_THRESHOLD
         if (pct < FULL_THRESHOLD) full = false
         // Fire at most once per genuine crossing.
         val fireLow = !low && pct <= LOW_THRESHOLD && charging != true
         val fireFull = !full && pct >= FULL_THRESHOLD
         if (fireLow) low = true
         if (fireFull) full = true
-        return Decision(fireLow, fireFull, low, full)
+        return Decision(fireLow, fireFull, clearFull, low, full)
     }
 }
 
@@ -80,6 +82,9 @@ object BatteryAlertNotifier {
                 lowAlerted = NoopPrefs.batteryLowAlerted(context),
                 fullAlerted = NoopPrefs.batteryFullAlerted(context),
             )
+            if (decision.clearFull) {
+                NotificationManagerCompat.from(context).cancel(NOTIF_ID_FULL)
+            }
             if (decision.fireLow) {
                 val n = NotificationCompat.Builder(context, CHANNEL_ID)
                     .setSmallIcon(R.drawable.ic_stat_heart)
