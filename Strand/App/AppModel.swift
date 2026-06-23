@@ -66,9 +66,9 @@ final class AppModel: ObservableObject {
     @Published var moments: [Date] = []
 
     /// Timestamps of "sleep marks" tapped on the strap (#461) — bedtime / wake / mid-night marks the
-    /// user double-taps without screenshots or remembering the time. Persisted; each also writes a
-    /// greppable "Sleep mark @ HH:mm" line into the strap log. Phase-1 foundation for tap-driven sleep
-    /// bounds + personal sleep-stage calibration.
+    /// user double-taps without screenshots or remembering the time. Persisted; each also writes the
+    /// typed `SleepMark` line into the strap log. Phase-1 foundation for tap-driven sleep bounds +
+    /// personal sleep-stage calibration.
     @Published var sleepMarks: [Date] = []
 
     /// An in-progress manually-tracked workout (requested by users who want to start a session
@@ -845,20 +845,21 @@ final class AppModel: ObservableObject {
         live.append(log: "Moment marked")
     }
 
-    /// #461: record a "sleep mark" — a bedtime / wake / mid-night tap. Stored like moments (survives
-    /// relaunch) and written as a distinct, greppable "Sleep mark @ HH:mm" line into the strap log so it
-    /// rides along in the shared log / raw export. A single buzz confirms it registered. No start/end
-    /// smarts yet (Phase 1): marks are logged in sequence; pairing into sleep bounds comes later.
+    /// #461: record a double-tap "sleep mark". A physical double-tap cannot choose bedtime vs wake, so
+    /// it defaults to bedtime, matching Android. Stored like moments for legacy read-back, written as the
+    /// typed `SleepMark` metric row the Sleep screen uses, and appended to the shareable strap log.
     func markSleep() { markSleep(at: Date()) }
     func markSleep(at date: Date) {
+        let mark = SleepMark(type: .bedtime, at: date)
         sleepMarks.append(date)
         if sleepMarks.count > 500 { sleepMarks.removeFirst(sleepMarks.count - 500) }
         UserDefaults.standard.set(sleepMarks.map(\.timeIntervalSince1970), forKey: "sleepMarks")
         buzz(loops: 1)
-        let hhmm = DateFormatter()
-        hhmm.locale = Locale(identifier: "en_US_POSIX")
-        hhmm.dateFormat = "HH:mm"
-        live.append(log: "Sleep mark @ \(hhmm.string(from: date))")
+        live.append(log: mark.logLine)
+        Task {
+            guard let store = await repo.storeHandle() else { return }
+            try? await store.upsertMetricSeries([mark.metricPoint], deviceId: deviceId)
+        }
     }
 
     private func handleWristChange(_ worn: Bool) {
