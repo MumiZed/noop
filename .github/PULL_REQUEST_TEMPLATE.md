@@ -16,6 +16,9 @@
 For anything on the BLE path, say what you tested on real hardware and which
 strap (4.0 / 5.0 / MG). For protocol or analytics changes, point to the test
 that covers it. "Builds and unit tests pass" alone is not enough for BLE work.
+For UI changes, name the platform/device or simulator you checked and include a
+screenshot when the change is visual. If you could not run a relevant build or
+test locally (for example Windows without Xcode or Android SDK), say that here.
 -->
 
 ## Checklist
@@ -23,6 +26,7 @@ that covers it. "Builds and unit tests pass" alone is not enough for BLE work.
 - [ ] Swift package tests pass for any package I touched (`swift test` in `Packages/<name>`)
 - [ ] Android unit tests pass if I touched `android/` (`./gradlew testFullDebugUnitTest`)
 - [ ] No new build warnings introduced
+- [ ] I documented any relevant build/test/visual checks I could not run locally
 - [ ] UI changes use only `StrandDesign` tokens — no hardcoded colors, fonts, or spacing
 - [ ] No hardcoded hex frame bytes; protocol facts live in the schema / decoders
 - [ ] Follows the conventions in [`docs/CONTRIBUTING.md`](../docs/CONTRIBUTING.md)
