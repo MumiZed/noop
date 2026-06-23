@@ -827,7 +827,9 @@ struct SleepView: View {
             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Sleep stage breakdown: deep \(pct(s.deep, s.total)) percent, light \(pct(s.light, s.total)) percent, REM \(pct(s.rem, s.total)) percent, awake \(pct(s.awake, s.total)) percent")
-            HStack(spacing: 16) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 66), spacing: 8, alignment: .leading)],
+                      alignment: .leading,
+                      spacing: 6) {
                 legend(.deep, "Deep")
                 legend(.light, "Light")
                 legend(.rem, "REM")
@@ -852,7 +854,11 @@ struct SleepView: View {
                 .fill(StrandPalette.sleepStageColor(stage))
                 .frame(width: 9, height: 9)
             Text(label).font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .allowsTightening(true)
         }
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: - 2. Metric grid (UNIFORM fixed-height StatTiles, each with sparkline)
