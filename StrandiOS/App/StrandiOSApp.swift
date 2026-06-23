@@ -71,6 +71,7 @@ struct StrandiOSApp: App {
                         bpm: model.live.connected ? (model.bpm ?? model.live.heartRate) : nil,
                         recovery: model.repo.days.last(where: { $0.recovery != nil })?
                             .recovery.map { Int($0.rounded()) },
+                        batteryPct: model.live.batteryPct.map { Int($0.rounded()) },
                         connected: model.live.connected
                     )
                 }
@@ -80,6 +81,7 @@ struct StrandiOSApp: App {
                         bpm: isConnected ? (model.bpm ?? model.live.heartRate) : nil,
                         recovery: model.repo.days.last(where: { $0.recovery != nil })?
                             .recovery.map { Int($0.rounded()) },
+                        batteryPct: model.live.batteryPct.map { Int($0.rounded()) },
                         connected: isConnected
                     )
                 }

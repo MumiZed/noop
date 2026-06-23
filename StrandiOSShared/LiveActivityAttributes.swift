@@ -9,11 +9,13 @@ public struct NOOPActivityAttributes: ActivityAttributes {
     public struct ContentState: Codable, Hashable {
         public var bpm: Int?
         public var recovery: Int?
+        public var batteryPct: Int?
         public var bonded: Bool
 
-        public init(bpm: Int?, recovery: Int?, bonded: Bool) {
+        public init(bpm: Int?, recovery: Int?, batteryPct: Int? = nil, bonded: Bool) {
             self.bpm = bpm
             self.recovery = recovery
+            self.batteryPct = batteryPct
             self.bonded = bonded
         }
     }

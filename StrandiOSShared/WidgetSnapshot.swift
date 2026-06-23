@@ -5,14 +5,33 @@ import Foundation
 /// database access — the widget never opens SQLite.
 public struct WidgetSnapshot: Codable, Equatable {
     public var recovery: Int?
+    public var effort: Int?
+    public var rest: Int?
     public var bpm: Int?
+    public var hrv: Int?
+    public var restingHr: Int?
+    public var steps: Int?
     public var batteryPct: Int?
     public var bonded: Bool
     public var updated: Date
 
-    public init(recovery: Int?, bpm: Int?, batteryPct: Int?, bonded: Bool, updated: Date) {
+    public init(recovery: Int?,
+                effort: Int? = nil,
+                rest: Int? = nil,
+                bpm: Int?,
+                hrv: Int? = nil,
+                restingHr: Int? = nil,
+                steps: Int? = nil,
+                batteryPct: Int?,
+                bonded: Bool,
+                updated: Date) {
         self.recovery = recovery
+        self.effort = effort
+        self.rest = rest
         self.bpm = bpm
+        self.hrv = hrv
+        self.restingHr = restingHr
+        self.steps = steps
         self.batteryPct = batteryPct
         self.bonded = bonded
         self.updated = updated
@@ -42,7 +61,9 @@ public struct WidgetSnapshot: Codable, Equatable {
     }
 
     public static var placeholder: WidgetSnapshot {
-        WidgetSnapshot(recovery: 72, bpm: 58, batteryPct: 84, bonded: true, updated: Date())
+        WidgetSnapshot(recovery: 72, effort: 36, rest: 84,
+                       bpm: 58, hrv: 64, restingHr: 51, steps: 8420,
+                       batteryPct: 84, bonded: true, updated: Date())
     }
 
     /// Read the last-published snapshot from the shared suite, if any.
