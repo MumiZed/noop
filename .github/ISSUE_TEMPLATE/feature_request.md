@@ -18,6 +18,14 @@ What are you trying to do that's hard or impossible today?
 
 What you'd like NOOP to do.
 
+## Translation / localization requests
+
+If this is about adding or improving a language, include:
+
+- Target language and locale (for example, Spanish `es-ES` or Mexican Spanish `es-MX`).
+- Whether you can translate app copy, review another contributor's translation, or both.
+- Any regional terms that should stay neutral for health, sleep, recovery, strain, or device pairing.
+
 ## Alternatives you've considered
 
 Other ways to solve the same problem, if any.
