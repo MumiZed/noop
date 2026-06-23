@@ -443,8 +443,8 @@ struct LiveView: View {
     }
 
     private var signalTrustSummary: String {
-        if activeConnection && live.encryptedBond { return "Encrypted stream — deep controls and history sync available." }
-        if activeConnection { return "Live heart rate is flowing; full strap controls need an encrypted bond." }
+        if activeConnection && live.encryptedBond { return "Secure stream — controls and history sync available." }
+        if activeConnection { return "Live heart rate is flowing; strap controls need a secure bond." }
         if live.connected { return "Connected, waiting for a streaming state." }
         // The actionable "Scan and connect…" CTA now lives in `offlineConnectCallout` above the fold, so
         // this ring caption stays a calm empty-state descriptor rather than a second, competing CTA.
@@ -452,7 +452,7 @@ struct LiveView: View {
     }
 
     private var connectionModeDetail: String {
-        if activeConnection && live.encryptedBond { return "Full strap stream is active." }
+        if activeConnection && live.encryptedBond { return "Strap stream active." }
         if activeConnection { return "Heart rate stream is active." }
         if live.connected { return "Radio connected, stream not yet trusted." }
         return "No live stream."
