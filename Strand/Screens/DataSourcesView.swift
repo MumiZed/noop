@@ -102,7 +102,7 @@ struct DataSourcesView: View {
              tint: StrandPalette.accent,
              status: StatePill(hasWhoop ? "Imported" : "Nothing imported",
                                tone: hasWhoop ? .accent : .neutral),
-             subtitle: "Import your full WHOOP history — recovery, strain, sleep, workouts — from a data export (.zip). Works for WHOOP 4.0, 5.0 and MG. Get one at app.whoop.com → Data Management.") {
+             subtitle: "Import your full WHOOP history — recovery, strain, sleep, workouts — from a data export (.zip). This is a manual local file import, not background sync; large exports are streamed on-device. Works for WHOOP 4.0, 5.0 and MG. Get one at app.whoop.com → Data Management.") {
             let importingWhoop = model.isImporting(.whoop)
             HStack(spacing: 12) {
                 Button {

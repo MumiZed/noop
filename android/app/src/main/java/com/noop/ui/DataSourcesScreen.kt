@@ -355,7 +355,8 @@ fun DataSourcesScreen(vm: AppViewModel) {
             icon = Icons.Filled.MonitorHeart,
             subtitle = "Recovery, strain, sleep and workouts, stored locally. Import a full " +
                 "WHOOP data export (.zip) from app.whoop.com → Data Management and it " +
-                "backfills your whole history in about a minute. Working now on Android.",
+                "backfills your whole history. This is a manual local file import, not background " +
+                "sync; large exports are streamed on-device. Working now on Android.",
         ) {
             StatePill(
                 title = if (whoopHasHr) "Streaming locally" else "No samples yet",
