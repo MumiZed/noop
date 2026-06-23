@@ -49,7 +49,9 @@ class WorkoutEditingTest {
     @Test
     fun displaySport_renamesDetectedToken() {
         assertEquals("Activity", WorkoutEditing.displaySport("detected"))
+        assertEquals("Activity", WorkoutEditing.displaySport(" Detected "))
         assertEquals("Running", WorkoutEditing.displaySport("Running"))
+        assertEquals("Running", WorkoutEditing.displaySport(" Running "))
     }
 
     // MARK: - dismissed markers (durable #107 filter)

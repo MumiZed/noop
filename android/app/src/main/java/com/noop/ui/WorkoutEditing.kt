@@ -42,11 +42,12 @@ object WorkoutEditing {
      * renders "Traditional Strength Training". Already-spaced labels (manual/edited) pass through. (#175)
      */
     fun displaySport(sport: String): String {
-        if (sport == "detected") return "Activity"
-        if (sport.isEmpty() || sport.contains(" ")) return sport
+        val trimmed = sport.trim()
+        if (trimmed.equals("detected", ignoreCase = true)) return "Activity"
+        if (trimmed.isEmpty() || trimmed.contains(" ")) return trimmed
         val out = StringBuilder()
         var prev: Char? = null
-        for (ch in sport) {
+        for (ch in trimmed) {
             val p = prev
             if (p != null && ch.isUpperCase() && !p.isUpperCase()) out.append(' ')
             out.append(ch)
