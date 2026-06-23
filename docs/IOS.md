@@ -48,6 +48,9 @@ hunting for the `.ipa` each time.
 > - **7-day expiry.** Apps signed with a *free* Apple ID stop launching after 7 days and need
 >   re-signing. **AltStore/SideStore refresh this automatically** in the background — keep the
 >   sideloader installed and NOOP keeps working.
+>   With AltStore, that background refresh still needs AltServer running on your Mac/PC and reachable
+>   over Wi-Fi or USB before the 7-day window expires. SideStore uses its own pairing/VPN refresh flow;
+>   follow the sideloader's refresh status if it reports that NOOP is near expiry.
 > - **Some Apple-only features may be limited.** A free signing identity can't grant certain Apple
 >   entitlements, so **Apple Health (HealthKit) read/write and the Live Activity / lock-screen
 >   widgets may not work** on a free-signed sideload. The core app — pairing your strap, live HR,
