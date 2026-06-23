@@ -1035,9 +1035,9 @@ private fun signalTiles(live: LiveState, bpm: Int?, activeConnection: Boolean): 
     // WRIST_ON/OFF events, so while OFFLINE it would read a false-green "On wrist". Gate value + tint
     // on activeConnection (triage fix for PR#191, parity with the macOS Wear tile).
     SignalTile(
-        "Wear state",
+        "Wrist status",
         if (activeConnection) (if (live.worn) "On wrist" else "Off wrist") else "Unknown",
-        if (activeConnection) (if (live.worn) "Eligible for live physiology" else "Wear the strap for scoring") else "Connect to read wear state",
+        if (activeConnection) (if (live.worn) "Read-only strap signal" else "Put the strap on for scoring") else "Connect to read strap status",
         when {
             !activeConnection -> Palette.textTertiary
             live.worn -> Palette.accent

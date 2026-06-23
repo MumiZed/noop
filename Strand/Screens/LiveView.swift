@@ -505,9 +505,9 @@ struct LiveView: View {
             // Wear is only trustworthy on a live link: `worn` defaults true (LiveState) and is only
             // updated by WRIST_ON/OFF events, so while OFFLINE it would otherwise read a false-green
             // "On wrist". Gate the value AND tint on activeConnection (triage fix for PR#191).
-            .init(title: "Wear state",
+            .init(title: "Wrist status",
                   value: activeConnection ? (live.worn ? "On wrist" : "Off wrist") : "Unknown",
-                  detail: activeConnection ? (live.worn ? "Eligible for live physiology" : "Wear the strap for scoring") : "Connect to read wear state",
+                  detail: activeConnection ? (live.worn ? "Read-only strap signal" : "Put the strap on for scoring") : "Connect to read strap status",
                   icon: "sensor.tag.radiowaves.forward",
                   tint: !activeConnection ? StrandPalette.textTertiary : live.worn ? StrandPalette.accent : StrandPalette.statusWarning)
         ]
