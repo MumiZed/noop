@@ -221,14 +221,16 @@ struct RootTabView: View {
                 }
                 moreSection("Body") {
                     MoreRow("Live", "waveform.path.ecg") { LiveView() }
-                    MoreRow("Workouts", "figure.run") { WorkoutsView() }
                     MoreRow("Health", "heart.text.square.fill") { HealthView() }
                     MoreRow("Lab Book", "books.vertical.fill") { LabBookView() }
                     MoreRow("Stress", "bolt.heart.fill") { StressView() }
                     MoreRow("Breathe", "wind") { BreathingView() }
-                    MoreRow("Intervals", "timer") { IntervalTimerView() }
                     // Experimental beat-to-beat regularity visualization — self-gates on its own consent.
                     MoreRow("Rhythm", "waveform.path") { RhythmHost() }
+                }
+                moreSection("Training") {
+                    MoreRow("Workouts", "figure.run") { WorkoutsView() }
+                    MoreRow("Intervals", "timer") { IntervalTimerView() }
                 }
                 moreSection("Data") {
                     MoreRow("Your Data, Fused", "square.stack.3d.up.fill") { FusedRecordHost() }
