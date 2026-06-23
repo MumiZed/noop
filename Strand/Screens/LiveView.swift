@@ -354,6 +354,10 @@ struct LiveView: View {
                 }
             }
             rrStrip
+            Text("RMSSD is a rolling HRV estimate from recent R-R intervals; it settles once interval frames are flowing.")
+                .font(StrandFont.footnote)
+                .foregroundStyle(StrandPalette.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: NoopMetrics.gap) {
                 // Offline: show a muted "Offline" word (dimmed to textTertiary) instead of three bare
                 // accent-coloured em-dashes that read as broken live readouts. Once there's an active

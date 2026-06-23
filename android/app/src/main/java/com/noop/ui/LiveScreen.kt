@@ -875,6 +875,11 @@ private fun PhysiologyStack(live: LiveState, activeConnection: Boolean) {
             }
         }
         RRStrip(rrRecent = live.rrRecent)
+        Text(
+            "RMSSD is a rolling HRV estimate from recent R-R intervals; it settles once interval frames are flowing.",
+            style = NoopType.footnote,
+            color = Palette.textTertiary,
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap), modifier = Modifier.fillMaxWidth()) {
             // Offline: show a muted "Offline" word (dimmed to textTertiary) instead of bare accent-
             // coloured em-dashes that read as broken live readouts. Real values + accents return on a
