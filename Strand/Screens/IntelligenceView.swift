@@ -9,6 +9,7 @@ struct IntelligenceView: View {
     @EnvironmentObject var live: LiveState
 
     @State private var range: IntelRange = .month
+    @State private var showChargeModel = false
 
     // Effort display scale (#268) — routes every Effort value/label on this screen. Display-only.
     @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.hundred.rawValue
@@ -22,7 +23,6 @@ struct IntelligenceView: View {
                        subtitle: "NOOP scores your charge, effort and rest itself — on-device, no cloud.",
                        lazy: true) {
             if let f = forecast { forecastCard(f) }
-            explainerCard
             if intelligence.computing {
                 NoopCard(padding: 20, tint: StrandPalette.chargeColor) {
                     HStack(spacing: 10) {
@@ -74,6 +74,7 @@ struct IntelligenceView: View {
                     }
                 }
             }
+            explainerCard
         }
         .task { if intelligence.results.isEmpty { await intelligence.analyzeRecent() } }
         .toolbar {
@@ -183,28 +184,44 @@ struct IntelligenceView: View {
                 HStack(spacing: 10) {
                     Image(systemName: "brain.head.profile").foregroundStyle(StrandPalette.chargeColor)
                         .accessibilityHidden(true)
-                    Text("How this works").font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
+                    Text("Score method").font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
                 }
-                Text("Charge weighs your HRV against your personal baseline (~55%), resting heart rate (~20%), rest quality (~15%), respiration (~5%) and skin-temperature deviation (~5%). Effort is a 0–\(UnitFormatter.effortScaleMax(effortScale)) cardiovascular load from time in heart-rate zones. Rest is staged from movement and heart rate. Everything is computed here from the strap's raw data — it works for any day NOOP collected raw streams.")
+                Text("NOOP scores days from raw strap data on this device. Charge compares recovery signals with your baseline, Effort comes from time in heart-rate zones, and Rest comes from sleep staging.")
                     .font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                // The Charge model made concrete — the five weighted inputs, each its own metric accent.
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Charge model").strandOverline()
-                    weightRow("Heart-rate variability", "~55%", fraction: 0.55, color: StrandPalette.metricPurple)
-                    weightRow("Resting heart rate", "~20%", fraction: 0.20, color: StrandPalette.metricRose)
-                    weightRow("Rest quality", "~15%", fraction: 0.15, color: StrandPalette.metricCyan)
-                    weightRow("Respiration", "~5%", fraction: 0.05, color: StrandPalette.accent)
-                    weightRow("Skin-temperature deviation", "~5%", fraction: 0.05, color: StrandPalette.metricAmber)
-                    HStack {
-                        Text("Effort").font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
-                        Spacer()
-                        Text("0–\(UnitFormatter.effortScaleMax(effortScale)) scale")
-                            .font(StrandFont.captionNumber).foregroundStyle(StrandPalette.effortColor)
+
+                DisclosureGroup(isExpanded: $showChargeModel) {
+                    // The Charge model made concrete — kept behind a tap so daily metrics stay first.
+                    VStack(alignment: .leading, spacing: 12) {
+                        weightRow("Heart-rate variability", "~55%", fraction: 0.55, color: StrandPalette.metricPurple)
+                        weightRow("Resting heart rate", "~20%", fraction: 0.20, color: StrandPalette.metricRose)
+                        weightRow("Rest quality", "~15%", fraction: 0.15, color: StrandPalette.metricCyan)
+                        weightRow("Respiration", "~5%", fraction: 0.05, color: StrandPalette.accent)
+                        weightRow("Skin-temperature deviation", "~5%", fraction: 0.05, color: StrandPalette.metricAmber)
+                        HStack {
+                            Text("Effort").font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
+                            Spacer()
+                            Text("0–\(UnitFormatter.effortScaleMax(effortScale)) scale")
+                                .font(StrandFont.captionNumber).foregroundStyle(StrandPalette.effortColor)
+                        }
+                        .padding(.top, 2)
                     }
-                    .padding(.top, 2)
+                    .padding(.top, 10)
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "slider.horizontal.3")
+                            .foregroundStyle(StrandPalette.chargeColor)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Charge model").font(StrandFont.subhead.weight(.semibold))
+                                .foregroundStyle(StrandPalette.textPrimary)
+                            Text("Weighted inputs and Effort scale")
+                                .font(StrandFont.footnote)
+                                .foregroundStyle(StrandPalette.textTertiary)
+                        }
+                    }
                 }
-                .padding(.top, 2)
+                .tint(StrandPalette.chargeColor)
             }
         }
     }
