@@ -150,15 +150,26 @@ private struct DevicesContent: View {
         Button {
             showAddWizard = true
         } label: {
-            Label("Add a device", systemImage: "plus")
+            Label(addDeviceTitle, systemImage: activeDevices.isEmpty ? "plus" : "plus.circle")
                 .font(StrandFont.headline)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 6)
         }
         .buttonStyle(.borderedProminent)
         .tint(StrandPalette.accent)
-        .accessibilityLabel("Add a device")
+        .accessibilityLabel(addDeviceTitle)
+        .help(addDeviceHelp)
         .padding(.top, 4)
+    }
+
+    private var addDeviceTitle: String {
+        activeDevices.isEmpty ? "Add a device" : "Pair another device"
+    }
+
+    private var addDeviceHelp: String {
+        activeDevices.isEmpty
+            ? "Pair your first band, strap, or gym machine."
+            : "Pair an additional band, strap, or gym machine. Your current active device stays active until you switch it."
     }
 
     private var removedSection: some View {
