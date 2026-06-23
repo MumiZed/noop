@@ -991,32 +991,65 @@ struct SleepView: View {
     private func debtDeltaBars(_ ledger: SleepDebtLedger) -> some View {
         let deltas = ledger.nights.map { $0.deltaMin }
         let scale = max(deltas.map { abs($0) }.max() ?? 1, 1)
-        GeometryReader { geo in
-            let n = max(deltas.count, 1)
-            let slot = geo.size.width / CGFloat(n)
-            let barW = max(2, slot * 0.6)
-            let midY = geo.size.height / 2
-            ZStack(alignment: .topLeading) {
-                // Centre (zero) line.
-                Rectangle()
-                    .fill(StrandPalette.hairline)
-                    .frame(height: 1)
-                    .position(x: geo.size.width / 2, y: midY)
-                ForEach(Array(deltas.enumerated()), id: \.offset) { i, d in
-                    let frac = CGFloat(abs(d) / scale)
-                    let h = max(2, frac * (midY - 2))
-                    let x = slot * CGFloat(i) + slot / 2
-                    RoundedRectangle(cornerRadius: 2, style: .continuous)
-                        .fill(d >= 0 ? StrandPalette.accent : StrandPalette.metricRose)
-                        .frame(width: barW, height: h)
-                        // Surplus grows upward from the centre, deficit downward.
-                        .position(x: x, y: d >= 0 ? midY - h / 2 : midY + h / 2)
+        let oldest = ledger.nights.first.map { debtAxisDay($0.day) } ?? "Oldest"
+        let newest = ledger.nights.last.map { debtAxisDay($0.day) } ?? "Newest"
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text("+\(durationText(scale))")
+                    Spacer(minLength: 0)
+                    Text("0m")
+                    Spacer(minLength: 0)
+                    Text("-\(durationText(scale))")
                 }
+                .font(StrandFont.footnote)
+                .foregroundStyle(StrandPalette.textTertiary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(width: 58, height: 64, alignment: .trailing)
+
+                GeometryReader { geo in
+                    let n = Swift.max(deltas.count, 1)
+                    let width = Swift.max(geo.size.width, 1)
+                    let slot = width / CGFloat(n)
+                    let barW = Swift.max(CGFloat(2), Swift.min(CGFloat(14), slot * 0.6))
+                    let midY = geo.size.height / 2
+                    ZStack(alignment: .topLeading) {
+                        // Centre (zero) line.
+                        Rectangle()
+                            .fill(StrandPalette.hairline)
+                            .frame(height: 1)
+                            .position(x: width / 2, y: midY)
+                        ForEach(Array(deltas.enumerated()), id: \.offset) { i, d in
+                            let frac = CGFloat(abs(d) / scale)
+                            let h = d == 0 ? CGFloat(1) : Swift.max(CGFloat(2), frac * (midY - 2))
+                            let x = slot * CGFloat(i) + slot / 2
+                            RoundedRectangle(cornerRadius: 2, style: .continuous)
+                                .fill(d >= 0 ? StrandPalette.accent : StrandPalette.metricRose)
+                                .frame(width: barW, height: h)
+                                // Surplus grows upward from the centre, deficit downward.
+                                .position(x: x, y: d >= 0 ? midY - h / 2 : midY + h / 2)
+                        }
+                    }
+                }
+                .frame(height: 64)
             }
+
+            HStack(spacing: 8) {
+                Text(oldest)
+                Spacer(minLength: 8)
+                Text("per-night delta")
+                Spacer(minLength: 8)
+                Text(newest)
+            }
+            .font(StrandFont.footnote)
+            .foregroundStyle(StrandPalette.textTertiary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
         }
-        .frame(height: 56)
+        .frame(height: 88)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Per-night sleep balance: \(ledger.nightCount) nights, net \(debtSigned(ledger.balanceMin))")
+        .accessibilityLabel("Per-night sleep balance: \(ledger.nightCount) nights, largest nightly swing \(durationText(scale)), net \(debtSigned(ledger.balanceMin))")
     }
 
     // MARK: - 3. Stages vs typical
@@ -1659,6 +1692,11 @@ struct SleepView: View {
         return "\(sign)\(durationText(abs(minutes)))"
     }
 
+    private func debtAxisDay(_ day: String) -> String {
+        guard let date = SleepView.dayParser.date(from: day) else { return day }
+        return SleepView.debtAxisDayFormatter.string(from: date)
+    }
+
     private func efficiencyText(_ night: Night) -> String {
         let e = efficiencyPct(night)
         return e.map { "\(Int($0.rounded()))%" } ?? "—"
@@ -1747,6 +1785,14 @@ struct SleepView: View {
         f.locale = Locale(identifier: "en_US_POSIX")
         f.timeZone = TimeZone(identifier: "UTC")
         f.dateFormat = "yyyy-MM-dd"
+        return f
+    }()
+
+    private static let debtAxisDayFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone(identifier: "UTC")
+        f.dateFormat = "MMM d"
         return f
     }()
 }
