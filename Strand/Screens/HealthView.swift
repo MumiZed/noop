@@ -932,6 +932,14 @@ private struct VitalitySection: View {
     @State private var vitality: Double?
     @State private var bodyAge: Double?
     @State private var loaded = false
+    @State private var vitalitySheet: VitalitySheet?
+
+    private enum VitalitySheet: String, Identifiable {
+        case trend
+        var id: String { rawValue }
+    }
+
+    private var vitalityMetric: MetricDescriptor? { MetricCatalog.all.first { $0.key == "vitality" } }
 
     private var contributions: [VitalityEngine.Contribution] {
         let last7 = repo.days.suffix(7)
@@ -967,6 +975,17 @@ private struct VitalitySection: View {
                 ComingSoon(what: "Reading your Vitality…", symbol: "sparkles")
             }
         }
+        .sheet(item: $vitalitySheet) { which in
+            NavigationStack {
+                switch which {
+                case .trend:
+                    if let m = vitalityMetric { MetricDetailView(metric: m) }
+                }
+            }
+            #if os(macOS)
+            .frame(width: 900, height: 820)
+            #endif
+        }
         .task(id: repo.refreshSeq) { await load() }
     }
 
@@ -978,26 +997,36 @@ private struct VitalitySection: View {
         let best = sorted.first
         let worst = sorted.last
         return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .center, spacing: 18) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Vitality").strandOverline()
-                    Text("\(Int(v.rounded()))")
-                        .font(StrandFont.display(56))
-                        .foregroundStyle(StrandPalette.gold)
-                        .contentTransition(.numericText())
-                    Text("out of 100").font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
+            Button { vitalitySheet = .trend } label: {
+                HStack(alignment: .center, spacing: 18) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Vitality").strandOverline()
+                        Text("\(Int(v.rounded()))")
+                            .font(StrandFont.display(56))
+                            .foregroundStyle(StrandPalette.gold)
+                            .contentTransition(.numericText())
+                        Text("out of 100").font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
+                    }
+                    Spacer(minLength: 0)
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text("Body Age").strandOverline()
+                        Text("\(Int(ba.rounded()))")
+                            .font(StrandFont.number(34)).foregroundStyle(StrandPalette.textPrimary)
+                        Text(yrs == 0 ? "about your age"
+                             : "\(yrs) yr\(yrs == 1 ? "" : "s") \(younger ? "younger" : "older")")
+                            .font(StrandFont.footnote)
+                            .foregroundStyle(younger ? StrandPalette.statusPositive : StrandPalette.statusWarning)
+                    }
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(StrandPalette.textTertiary)
+                        .accessibilityHidden(true)
                 }
-                Spacer(minLength: 0)
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text("Body Age").strandOverline()
-                    Text("\(Int(ba.rounded()))")
-                        .font(StrandFont.number(34)).foregroundStyle(StrandPalette.textPrimary)
-                    Text(yrs == 0 ? "about your age"
-                         : "\(yrs) yr\(yrs == 1 ? "" : "s") \(younger ? "younger" : "older")")
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(younger ? StrandPalette.statusPositive : StrandPalette.statusWarning)
-                }
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Vitality \(Int(v.rounded())) out of 100. Body Age \(Int(ba.rounded())). Tap to see the trend.")
             if (best?.lnHazard ?? 0) < 0 || (worst?.lnHazard ?? 0) > 0 {
                 Divider().overlay(StrandPalette.hairline)
                 if let best, best.lnHazard < 0 {
