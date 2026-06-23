@@ -50,9 +50,9 @@ The biometric pipeline and all five Swift packages
 (`WhoopProtocol`, `WhoopStore`, `StrandAnalytics`, `StrandImport`, `StrandDesign`)
 contain **no** use of `URLSession`, `URLRequest`, `NWConnection`, `dataTask`, or any
 other networking API. These Swift packages are **shared by the macOS and iOS apps**
-(iOS is build-from-source only — no App Store / TestFlight — and was folded into the
-main tree in v1.94), so the Swift-side privacy behaviour described here applies equally
-to both. Android is a separate codebase using Room for storage and Kotlin for the BLE /
+(iOS has unsigned `.ipa` releases plus source builds — no App Store / TestFlight —
+and was folded into the main tree in v1.94), so the Swift-side privacy behaviour
+described here applies equally to both. Android is a separate codebase using Room for storage and Kotlin for the BLE /
 import / Coach paths. The **only** networking anywhere in the app is the AI Coach
 (`Strand/AI/AICoach.swift` on the Swift side — macOS and iOS — `com.noop.ai.AiCoach` on
 Android), described in §1.1a. The package manifests reference dependency *download* URLs

@@ -17,9 +17,11 @@ works only with **your own data**.
 
 The codebase is split into reusable, cross-platform Swift packages plus a thin platform-specific
 app layer. The **macOS app is the reference implementation**; **Android ships as a full app** under
-`android/`, and **iOS ships as a build-from-source target (`NOOPiOS`)** folded into main in v1.94 —
-built in Xcode, not distributed (no App Store / TestFlight, to stay anonymous). All reuse the same
-packages where they can.
+`android/`, and **iOS ships both as an unsigned `.ipa` release and as source targets**
+(`NOOPiOS` / `NOOPiOSWidgets`) folded into main in v1.94. There is still no App Store or TestFlight
+distribution path, which keeps the project anonymous; release users sign the `.ipa` themselves with
+AltStore/SideStore, and contributors can build the same target in Xcode. All reuse the same packages
+where they can.
 
 ```
 Strand/
@@ -216,14 +218,15 @@ swift run backfill
 
 ---
 
-## iOS (build-from-source only)
+## iOS (direct download + source build)
 
-iOS ships as a **build-from-source-only** target, folded into main in v1.94. There is **no App
-Store or TestFlight build** — both require a real Apple Developer identity, which is fundamentally
-at odds with NOOP staying anonymous, so the only way to run it is to build it yourself in Xcode.
-The iOS app is **newer and less battle-tested** than macOS and Android: live BLE on a real iPhone
-isn't yet fully validated. It shares the same analytics packages, so once data is in, results match
-macOS.
+iOS ships as an **unsigned direct-download `.ipa`** on GitHub Releases and as source targets folded
+into main in v1.94. There is **no App Store or TestFlight build** — both require a real Apple
+Developer identity, which is fundamentally at odds with NOOP staying anonymous. Release users sign
+the `.ipa` on their own iPhone with AltStore/SideStore; contributors can build the same `NOOPiOS`
+target in Xcode. The iOS app is **newer and less battle-tested** than macOS and Android: live BLE on
+a real iPhone is still being validated. It shares the same analytics packages, so once data is in,
+results match macOS.
 
 The `NOOPiOS` app target (plus the `NOOPiOSWidgets` WidgetKit / Live Activity extension) already
 exists in `project.yml` — you don't need to add it. All five packages target `.iOS(.v16)`, so the
