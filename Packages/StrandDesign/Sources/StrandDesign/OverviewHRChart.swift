@@ -333,6 +333,30 @@ public struct OverviewHRChart: View {
         }
     }
 
+    #if os(iOS)
+    /// iPhone has no hover event, but the tooltip already carries the exact time for a point.
+    /// A lightweight scrub gesture reuses that path without adding a second selection model.
+    private var touchScrubGesture: some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .local)
+            .onChanged { value in
+                guard showsHover, zoomDomain == nil else { return }
+                var tx = Transaction()
+                tx.disablesAnimations = true
+                withTransaction(tx) {
+                    hoverX = value.location.x
+                }
+            }
+            .onEnded { _ in
+                guard zoomDomain == nil else { return }
+                var tx = Transaction()
+                tx.disablesAnimations = true
+                withTransaction(tx) {
+                    hoverX = nil
+                }
+            }
+    }
+    #endif
+
     // MARK: Body
 
     public var body: some View {
@@ -365,6 +389,9 @@ public struct OverviewHRChart: View {
                 }
                 .animation(StrandMotion.fade, value: hoverX)
                 .contentShape(Rectangle())
+                #if os(iOS)
+                .simultaneousGesture(touchScrubGesture)
+                #endif
                 .onContinuousHover(coordinateSpace: .local) { phase in
                     guard showsHover else { return }
                     // Non-animating transaction: otherwise crossing the plot edge re-runs the
