@@ -58,6 +58,20 @@ struct LiveView: View {
         return HRZones.zones(maxHR: Double(model.profile.hrMax)).zoneNumber(forBPM: Double(bpm))
     }
 
+    private var liveZoneContext: String? {
+        guard displayHR != nil else { return nil }
+        let maxHR = model.profile.hrMax
+        if liveZone >= 1 {
+            return "Zone \(liveZone) of 5 from max HR \(maxHR) bpm; higher zones mean harder effort."
+        }
+        return "Below Zone 1 from max HR \(maxHR) bpm; this is your easy or resting range."
+    }
+
+    private var liveZoneTileDetail: String {
+        guard displayHR != nil else { return "Streaming now" }
+        return liveZone >= 1 ? "Zone \(liveZone) of 5" : "Below Zone 1"
+    }
+
     /// The focal HR ring / numeral colour: the live HR-zone hue when streaming, the Effort world
     /// otherwise — so the console reads in the Effort (amber) world like every workouts/live surface.
     private var hrTint: Color {
@@ -323,6 +337,16 @@ struct LiveView: View {
                 .foregroundStyle(StrandPalette.textTertiary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
+            if let liveZoneContext {
+                Label(liveZoneContext, systemImage: "gauge.medium")
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(liveZoneContext)
+            }
         }
         .frame(maxWidth: .infinity)
     }
@@ -479,7 +503,7 @@ struct LiveView: View {
         [
             .init(title: "Heart rate",
                   value: displayHR.map { "\($0) bpm" } ?? "Missing",
-                  detail: activeConnection ? "Streaming now" : "No active stream",
+                  detail: activeConnection ? liveZoneTileDetail : "No active stream",
                   icon: "waveform.path.ecg",
                   tint: displayHR == nil ? StrandPalette.textTertiary : StrandPalette.accent),
             .init(title: "R-R intervals",
