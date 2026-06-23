@@ -318,7 +318,7 @@ fun SleepScreen(
             RestHero(
                 score = model?.performance?.latest,
                 asleepMin = model?.stages?.asleep,
-                source = restHeroSource(imported, days),
+                source = restHeroSource(imported, night?.dayKey ?: days.lastOrNull()?.day),
             )
             Spacer(Modifier.height(Metrics.selectorTopUp))
             // SLEEP MARKS — tap to log "going to sleep" / "I'm awake" (#461, Phase 1). LOGGING ONLY:
@@ -529,13 +529,12 @@ private fun sleepScoreWord(score: Double): String = when {
 }
 
 /**
- * Whether the night's sleep-performance score is WHOOP's own imported figure or NOOP's on-device
- * approximation — so the hero is honest about provenance, like Today's badges. Mirrors the macOS
- * SleepView.sleepScoreSource.
+ * Whether the displayed night's sleep-performance score is WHOOP's own imported figure or NOOP's
+ * on-device approximation — so the hero is honest about provenance, like Today's badges. Mirrors
+ * the selected-night lookup used by macOS SleepView.
  */
-private fun restHeroSource(imported: ImportedSleepSeries, days: List<DailyMetric>): String {
-    val lastDay = days.lastOrNull()?.day
-    return if (lastDay != null && imported.performance[lastDay] != null) "Whoop" else "On-device"
+private fun restHeroSource(imported: ImportedSleepSeries, day: String?): String {
+    return if (day != null && imported.performance[day] != null) "Whoop" else "On-device"
 }
 
 // MARK: - 1. HERO — stage breakdown for the navigated night
